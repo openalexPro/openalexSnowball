@@ -143,5 +143,11 @@ test_that("pro_snowball edges match openalexR reference (zero diff)", {
   expect_equal(nrow(edges_diff), 0L)
 })
 
+test_that("API mode writes _dataset.json into nodes/", {
+  ds <- jsonlite::read_json(file.path(output_dir, "nodes", "_dataset.json"))
+  expect_equal(ds$derived_from, list(list(source = "openalex-api")))
+  expect_equal(ds$id_format, "<id>")
+})
+
 # ── Teardown ──────────────────────────────────────────────────────────────────
 unlink(output_dir, recursive = TRUE, force = TRUE)

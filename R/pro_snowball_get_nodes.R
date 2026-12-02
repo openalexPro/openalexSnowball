@@ -193,6 +193,7 @@ pro_snowball_get_nodes <- function(
   # Combine individual parquet files to nodes parquet ----------------------
 
   .assemble_nodes(output, con = con, verbose = verbose)
+  .write_nodes_dataset_json(output, snapshot)
   .osb_mark_done(output, "nodes")
 
   # Cleanup intermediate directories --------------------------------------

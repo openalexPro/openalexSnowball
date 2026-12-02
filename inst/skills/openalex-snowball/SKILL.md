@@ -116,7 +116,7 @@ snowball_duckdb_config(memory_limit = "8GB", concurrency = 4)
 
 ```
 snowball/
-├── nodes/                  # the works, partitioned by relation=
+├── nodes/                  # the works, partitioned by relation=; _dataset.json
 ├── edges/                  # from, to, partitioned by edge_type=
 ├── snowball_meta.parquet   # provenance (read_snowball(meta = TRUE))
 └── _snowball_run.parquet   # run parameters, used by resume

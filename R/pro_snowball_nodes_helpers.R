@@ -549,3 +549,25 @@
   )
   invisible(NULL)
 }
+
+#' Write `_dataset.json` into `nodes/` (STANDARD D1, T2)
+#'
+#' `nodes/` is the corpus of the snowball. `derived_from` names the OpenAlex
+#' API, or the snapshot with its release: the newest `updated_date=` partition
+#' of its works, which is deterministic (D2) unlike the index build time.
+#' @param output Snowball output directory.
+#' @param snapshot Snapshot path, or `NULL`.
+#' @noRd
+.write_nodes_dataset_json <- function(output, snapshot) {
+  src <- list(source = if (is.null(snapshot)) "openalex-api" else "openalex-snapshot")
+  if (!is.null(snapshot)) {
+    pq <- if (dir.exists(file.path(snapshot, "parquet"))) file.path(snapshot, "parquet") else snapshot
+    d <- list.dirs(file.path(pq, "works"), full.names = FALSE, recursive = FALSE)
+    d <- sub("^updated_date=", "", grep("^updated_date=", d, value = TRUE))
+    if (length(d)) src$release <- max(d)
+  }
+  openalexEcosystemCore::write_dataset_json(
+    file.path(output, "nodes"), "openalexSnowball", utils::packageVersion("openalexSnowball"),
+    "snowball", id_format = "<id>", partition_keys = "relation", derived_from = list(src)
+  )
+}

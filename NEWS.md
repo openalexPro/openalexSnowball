@@ -1,5 +1,8 @@
 # openalexSnowball (development version)
 
+* `nodes/` carries a `_dataset.json` (STANDARD D1, T2): writer `snowball`, partition
+  key `relation`, and in `derived_from` the OpenAlex API or the snapshot with its
+  release (newest `updated_date=` partition of its works).
 * Agent skill `openalex-snowball` in `inst/skills` (STANDARD P11,
   openalexPro/openalexPro_Ecosystem#7); install it with
   `openalexEcosystemCore::skill_install(which = "packages")`.
