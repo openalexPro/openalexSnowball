@@ -201,7 +201,7 @@ http_interactions:
     method: POST
     uri: https://api.openalex.org/query
     body:
-      string: '{"oxurl":"/works?filter=cites%3Ahttps%3A%2F%2Fopenalex.org%2FW3045921891%7Chttps%3A%2F%2Fopenalex.org%2FW3046863325"}'
+      string: '{"oxurl":"/works?filter=cites%3AW3045921891%7CW3046863325"}'
   response:
     status: 200
     headers:
@@ -363,7 +363,7 @@ http_interactions:
     method: POST
     uri: https://api.openalex.org/query
     body:
-      string: '{"oxurl":"/works?filter=cited_by%3Ahttps%3A%2F%2Fopenalex.org%2FW3045921891%7Chttps%3A%2F%2Fopenalex.org%2FW3046863325"}'
+      string: '{"oxurl":"/works?filter=cited_by%3AW3045921891%7CW3046863325"}'
   response:
     status: 200
     headers:
