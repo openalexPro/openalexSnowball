@@ -107,8 +107,8 @@ is made.}
 
 \item{duckdb_config}{DuckDB settings for the two connections this function
 opens. \code{NULL} (the default) uses \code{\link[=snowball_duckdb_config]{snowball_duckdb_config()}}'s defaults,
-optionally overridden field-by-field by
-\code{getOption("openalexSnowball.duckdb_config")}.
+optionally overridden field-by-field by the openalexEcosystemCore
+setting \code{duckdb_config} of openalexSnowball.
 
 The defaults matter at scale. DuckDB's own are a \code{memory_limit} of ~80\%
 of system RAM \strong{per instance} and a spill directory relative to the
@@ -116,8 +116,10 @@ working directory -- both wrong when several \code{pro_snowball()} calls run
 from a worker pool. Declare how many you run at once and the budget is
 divided accordingly:
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{options(openalexSnowball.duckdb_config = list(concurrency = 4))
-}\if{html}{\out{</div>}}}
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))
+}\if{html}{\out{</div>}}
+
+This is saved across sessions; add \code{.save = FALSE} for this session only.}
 
 \item{resume}{Continue an interrupted run in an existing \code{output} instead
 of deleting it. Default \code{FALSE}, which preserves the previous behaviour

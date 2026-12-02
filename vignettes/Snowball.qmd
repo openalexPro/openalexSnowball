@@ -140,8 +140,11 @@ assumes it owns ~80% of the machine:
 ```{r}
 #| label: concurrency
 
-options(openalexSnowball.duckdb_config = list(concurrency = 4))
+openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))
 ```
+
+This is saved across sessions; add `.save = FALSE` to set it for this session
+only.
 
 `workers =` parallelises fetching and conversion. `resume = TRUE` continues an
 interrupted run instead of restarting it — note the default `output` lives in

@@ -1,6 +1,12 @@
 # openalexSnowball (development version)
 
 * Requires R >= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).
+* Breaking: the option `openalexSnowball.duckdb_config` is replaced by the
+  openalexEcosystemCore setting `duckdb_config`; set it with
+  `openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))`
+  (saved across sessions; `.save = FALSE` for this session only). Fields still
+  resolve per field: argument > setting > package default. The package now
+  imports openalexEcosystemCore (openalexPro/openalexPro_Ecosystem#8).
 
 # openalexSnowball 0.15.6
 

@@ -45,14 +45,16 @@
 #'   same time. Used to divide the memory and thread budgets. There is no
 #'   portable way to detect sibling R processes, so this is declared rather
 #'   than discovered -- set it once for a worker pool:
-#'   `options(openalexSnowball.duckdb_config = list(concurrency = 4))`.
+#'   `openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))`
+#'   (saved across sessions; add `.save = FALSE` for this session only).
 #'
 #' @return A list of class `openalexSnowball_duckdb_config`.
 #'
 #' @details
 #' Settings resolve **per field**, not per object: an explicit argument field
-#' beats the same field of `getOption("openalexSnowball.duckdb_config")`,
-#' which beats the package default. So setting one field in the option does
+#' beats the same field of the setting
+#' `openalexEcosystemCore::eco_get("openalexSnowball", "duckdb_config")`,
+#' which beats the package default. So setting one field in the setting does
 #' not silently discard the safe defaults for the others, and passing
 #' `duckdb_config = list(threads = 2)` at a call site does not discard a
 #' session-wide memory budget.
@@ -122,6 +124,14 @@ snowball_duckdb_config <- function(
   cfg
 }
 
+#' Check for the `duckdb_config` setting: `NULL` or a named list of valid
+#' fields (values are validated when the configuration is resolved).
+#' @noRd
+.osb_is_duckdb_config <- function(x) {
+  is.null(x) ||
+    (is.list(x) && !is.null(names(x)) && all(names(x) %in% .osb_duckdb_fields))
+}
+
 #' Package defaults
 #' @noRd
 .osb_duckdb_defaults <- function() {
@@ -143,7 +153,7 @@ snowball_duckdb_config <- function(
 #' @noRd
 .osb_resolve_duckdb_config <- function(config = NULL) {
   out <- .osb_duckdb_defaults()
-  for (src in list(getOption("openalexSnowball.duckdb_config"), config)) {
+  for (src in list(openalexEcosystemCore::eco_get("openalexSnowball", "duckdb_config"), config)) {
     if (is.null(src)) next
     src <- .osb_validate_duckdb_config(src)
     # Assign through list() so an explicit NULL overrides rather than deletes:

@@ -19,8 +19,11 @@ Imports:
     DBI,
     dplyr,
     duckdb,
+    openalexEcosystemCore,
     parallelly,
     rlang
+Remotes:
+    openalexEcosystemCore=openalexPro/openalexPro_Ecosystem/pkg/openalexEcosystemCore
 Additional_repositories:
     https://openalexpro.r-universe.dev
 Suggests:

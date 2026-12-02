@@ -77,8 +77,8 @@
 #'   is made.
 #' @param duckdb_config DuckDB settings for the two connections this function
 #'   opens. `NULL` (the default) uses [snowball_duckdb_config()]'s defaults,
-#'   optionally overridden field-by-field by
-#'   `getOption("openalexSnowball.duckdb_config")`.
+#'   optionally overridden field-by-field by the openalexEcosystemCore
+#'   setting `duckdb_config` of openalexSnowball.
 #'
 #'   The defaults matter at scale. DuckDB's own are a `memory_limit` of ~80%
 #'   of system RAM **per instance** and a spill directory relative to the
@@ -87,8 +87,10 @@
 #'   divided accordingly:
 #'
 #'   ```r
-#'   options(openalexSnowball.duckdb_config = list(concurrency = 4))
+#'   openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))
 #'   ```
+#'
+#'   This is saved across sessions; add `.save = FALSE` for this session only.
 #' @param resume Continue an interrupted run in an existing `output` instead
 #'   of deleting it. Default `FALSE`, which preserves the previous behaviour
 #'   exactly.

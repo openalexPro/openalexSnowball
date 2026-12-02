@@ -46,7 +46,8 @@ disk.}
 same time. Used to divide the memory and thread budgets. There is no
 portable way to detect sibling R processes, so this is declared rather
 than discovered -- set it once for a worker pool:
-\code{options(openalexSnowball.duckdb_config = list(concurrency = 4))}.}
+\code{openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))}
+(saved across sessions; add \code{.save = FALSE} for this session only).}
 }
 \value{
 A list of class \code{openalexSnowball_duckdb_config}.
@@ -57,8 +58,9 @@ extract \verb{edges/}. This builds the settings applied to both.
 }
 \details{
 Settings resolve \strong{per field}, not per object: an explicit argument field
-beats the same field of \code{getOption("openalexSnowball.duckdb_config")},
-which beats the package default. So setting one field in the option does
+beats the same field of the setting
+\code{openalexEcosystemCore::eco_get("openalexSnowball", "duckdb_config")},
+which beats the package default. So setting one field in the setting does
 not silently discard the safe defaults for the others, and passing
 \code{duckdb_config = list(threads = 2)} at a call site does not discard a
 session-wide memory budget.

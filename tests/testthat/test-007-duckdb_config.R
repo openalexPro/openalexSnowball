@@ -1,5 +1,12 @@
 # DuckDB connection configuration.
 
+local_duckdb_setting <- function(value, env = parent.frame()) {
+  openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = value,
+                                 .save = FALSE)
+  withr::defer(openalexEcosystemCore::eco_set(
+    "openalexSnowball", duckdb_config = NULL, .save = FALSE), envir = env)
+}
+
 test_that("defaults are the safe ones", {
   cfg <- .osb_resolve_duckdb_config(NULL)
   expect_false(cfg$preserve_insertion_order)
@@ -13,16 +20,14 @@ test_that("defaults are the safe ones", {
 
 test_that("fields override, not objects", {
   # This is the whole point of merging per field. Object-level merging would
-  # mean an option that sets one field silently discards the safe defaults
+  # mean a setting that sets one field silently discards the safe defaults
   # for the others, and a call-site config discards the session-wide budget.
-  withr::local_options(
-    openalexSnowball.duckdb_config = list(memory_limit = "6GB", concurrency = 3)
-  )
+  local_duckdb_setting(list(memory_limit = "6GB", concurrency = 3))
   cfg <- .osb_resolve_duckdb_config(list(threads = 2L))
 
-  expect_identical(cfg$memory_limit, "6GB")   # from the option
+  expect_identical(cfg$memory_limit, "6GB")   # from the setting
   expect_identical(cfg$threads, 2L)           # from the argument
-  expect_identical(cfg$concurrency, 3)        # from the option
+  expect_identical(cfg$concurrency, 3)        # from the setting
   expect_false(cfg$preserve_insertion_order)  # still the package default
 })
 
@@ -33,10 +38,8 @@ test_that("an explicit NULL means 'leave DuckDB alone', not 'unspecified'", {
   expect_null(cfg$memory_limit)
 })
 
-test_that("an argument beats the option for the same field", {
-  withr::local_options(
-    openalexSnowball.duckdb_config = list(memory_limit = "6GB")
-  )
+test_that("an argument beats the setting for the same field", {
+  local_duckdb_setting(list(memory_limit = "6GB"))
   expect_identical(
     .osb_resolve_duckdb_config(list(memory_limit = "2GB"))$memory_limit,
     "2GB"
@@ -44,6 +47,11 @@ test_that("an argument beats the option for the same field", {
 })
 
 test_that("unknown fields error rather than being ignored", {
+  expect_error(
+    openalexEcosystemCore::eco_set("openalexSnowball",
+      duckdb_config = list(memory_limits = "4GB"), .save = FALSE),
+    "Invalid value"
+  )
   # A typo'd memory_limit that silently did nothing would reproduce the very
   # failure this machinery exists to prevent.
   expect_error(.osb_resolve_duckdb_config(list(memory_limits = "4GB")),

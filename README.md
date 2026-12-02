@@ -98,7 +98,8 @@ Needs the indexes built by `openalexSnapshot::build_corpus_index()` and
   offline run.
 - **Declare concurrency** if you run several searches at once, so they do not
   each assume they own the machine:
-  `options(openalexSnowball.duckdb_config = list(concurrency = 4))`.
+  `openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))`
+  (saved across sessions; `.save = FALSE` for this session only).
 - **`resume = TRUE`** continues an interrupted run. The default `output` is a
   temporary directory that does not survive the session, so pass a persistent
   `output =` if you want that.

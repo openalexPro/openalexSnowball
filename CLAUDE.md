@@ -87,7 +87,7 @@ Both connections go through `.osb_con()`. DuckDB's defaults are wrong for a pack
 Defaults here: `preserve_insertion_order = FALSE`, a private per-call/per-stage spill directory under `tempdir()`, and a budget of half of physical RAM divided by a declared `concurrency`:
 
 ```r
-options(openalexSnowball.duckdb_config = list(concurrency = 4))
+openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))
 ```
 
 Settings resolve **per field** (argument > option > package default), so setting one does not discard the others. Unknown field names are an error. Leave `partitioned_write_max_open_files` alone: `nodes/` and `edges/` have three partitions each.
