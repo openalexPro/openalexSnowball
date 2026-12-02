@@ -72,8 +72,7 @@ Dataset (default) or collected into memory as tibbles.
 snowball <- read_snowball(
   snowball = snowball_dir,
   edge_type = c("core", "extended"),
-  return_data = TRUE,
-  shorten_ids = TRUE
+  return_data = TRUE
 )
 
 snowball$nodes

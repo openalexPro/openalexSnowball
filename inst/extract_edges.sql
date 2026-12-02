@@ -1,7 +1,9 @@
 --
 -- nodes table or view
 -- CREATE VIEW nodes AS SELECT * FROM read_parquet('FOLDER/**/*.parquet');
--- NEEDS TO BE IN THE DATABASE ALREADY
+-- NEEDS TO BE IN THE DATABASE ALREADY, as does the macro osb_id_key()
+-- (created by pro_snowball_extract_edges()). All ids are compared and written as the ID key,
+-- so URL ids (standard 0.1) and bare ids (0.2) link and edges carry bare ids.
 --
 CREATE OR REPLACE VIEW keypaper AS
 SELECT *
@@ -15,9 +17,13 @@ WHERE is_keypaper;   -- not relation = 'keypaper': `relation` is the
 CREATE OR REPLACE  VIEW edges_basic AS
 SELECT DISTINCT *
 FROM (
-        SELECT id as 'from',
-            UNLIST(referenced_works) as 'to'
-        FROM nodes
+        SELECT osb_id_key(f) as 'from',
+            osb_id_key(t) as 'to'
+        FROM (
+                SELECT id AS f,
+                    UNLIST(referenced_works) AS t
+                FROM nodes
+            )
     );
 --
 -- Create edges view including edge_type
@@ -41,7 +47,7 @@ SELECT edges_basic.*,
         ELSE 'outside'
     END AS edge_type
 FROM edges_basic
-    LEFT JOIN (SELECT id FROM keypaper) AS kpfrom ON edges_basic.from = kpfrom.id
-    LEFT JOIN (SELECT id FROM keypaper) AS kpto ON edges_basic.to = kpto.id
-    LEFT JOIN (SELECT id FROM nodes) AS nfrom ON edges_basic.from = nfrom.id
-    LEFT JOIN (SELECT id FROM nodes) AS nto ON edges_basic.to = nto.id
+    LEFT JOIN (SELECT osb_id_key(id) AS id FROM keypaper) AS kpfrom ON edges_basic.from = kpfrom.id
+    LEFT JOIN (SELECT osb_id_key(id) AS id FROM keypaper) AS kpto ON edges_basic.to = kpto.id
+    LEFT JOIN (SELECT osb_id_key(id) AS id FROM nodes) AS nfrom ON edges_basic.from = nfrom.id
+    LEFT JOIN (SELECT osb_id_key(id) AS id FROM nodes) AS nto ON edges_basic.to = nto.id

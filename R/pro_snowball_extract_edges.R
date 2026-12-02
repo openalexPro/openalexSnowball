@@ -89,6 +89,7 @@ pro_snowball_extract_edges <- function(
     nodes
   ))
 
+  DBI::dbExecute(con, .osb_id_key_macro)
   sql_text <- system.file("extract_edges.sql", package = "openalexSnowball") |>
     readLines() |>
     paste(collapse = "\n")

@@ -1,5 +1,14 @@
 # openalexSnowball (development version)
 
+* **Breaking:** snowballs carry bare OpenAlex ids (`W2741809807`, ecosystem
+  standard 0.2, rule I1), not URLs: `id`, `referenced_works` and
+  `related_works` of `nodes`, and `from`/`to` of `edges` (an `outside` edge
+  points to a bare `W…`). Ids are matched on the ID key (upper-cased part
+  after the last `/`), so URL ids from older sources and bare ids link in one
+  snowball. `read_snowball(shorten_ids =)` is now a no-op for new snowballs
+  and still strips URL ids of older ones. `DESCRIPTION` declares
+  `Config/openalexPro/standard: 0.2` (openalexPro/openalexPro_Ecosystem#8).
+
 * Requires R >= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).
 * Breaking: the option `openalexSnowball.duckdb_config` is replaced by the
   openalexEcosystemCore setting `duckdb_config`; set it with

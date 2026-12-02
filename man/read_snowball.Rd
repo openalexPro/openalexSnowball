@@ -30,8 +30,10 @@ multiple are allowed.
 representing the corpus (default) or a \code{tibble} containing the whole corpus
 shou,d be returned.}
 
-\item{shorten_ids}{If \code{TRUE} the ids will be shortened, i.e. the part
-\verb{https://openalex.org/} will be removed}
+\item{shorten_ids}{Kept for compatibility. Snowballs written since
+ecosystem standard 0.2 already carry bare ids (\code{W2741809807}), so this
+changes nothing for them. For an older snowball with URL ids
+(\verb{https://openalex.org/W2741809807}), \code{TRUE} returns them bare.}
 
 \item{meta}{Also return provenance as a third list element \code{meta}: how the
 snowball was produced (\code{api} or \code{snapshot}), the snapshot path and the

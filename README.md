@@ -45,7 +45,7 @@ out <- pro_snowball(
   output     = "./snowball"
 )
 
-sb <- read_snowball(out, return_data = TRUE, shorten_ids = TRUE)
+sb <- read_snowball(out, return_data = TRUE)
 sb$nodes
 sb$edges
 ```

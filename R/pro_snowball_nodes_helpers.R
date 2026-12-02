@@ -65,7 +65,7 @@
 #'
 #' The original body of [pro_snowball_get_nodes()], unchanged in behaviour.
 #'
-#' @param keypaper_ids Long-form OpenAlex IDs.
+#' @param keypaper_ids OpenAlex IDs (bare or URL form).
 #' @param output Snowball output directory.
 #' @param limit One of `"none"`, `"onlyCiting"`, `"onlyCited"`.
 #' @param verbose Print progress.
@@ -194,7 +194,7 @@
     ids = keypaper_ids, index_file = .snapshot_index(snapshot, "id"),
     backend = "r", columns = "id", verbose = FALSE
   )
-  missing <- setdiff(keypaper_ids, found$id)
+  missing <- keypaper_ids[!.osb_id_key(keypaper_ids) %in% .osb_id_key(found$id)]
   if (length(missing) == length(keypaper_ids)) {
     stop("None of the keypapers are present in the snapshot: ",
          paste(utils::head(missing, 5L), collapse = ", "),
@@ -330,6 +330,8 @@
     stop("No nodes were collected.", call. = FALSE)
   }
 
+  DBI::dbExecute(con, .osb_id_key_macro)
+
   sources <- file.path(output, paste0(rels, "_parquet"), "**", "*.parquet")
   sources_sql <- paste(sprintf("'%s'", sources), collapse = ",\n             ")
 
@@ -349,17 +351,31 @@
   # legacy snapshot corpus. inst/extract_edges.sql uses UNLIST(), which needs a
   # list, so normalise here rather than templating the SQL: one expression
   # evaluated over thousands of node rows, and extract_edges.sql stays a
-  # static, readable artifact.
+  # static, readable artifact. The same REPLACE writes `id`,
+  # `referenced_works` and `related_works` as bare ids (STANDARD I1), whatever
+  # form the source had (URLs from standard 0.1 sources).
   probe <- DBI::dbGetQuery(con, sprintf(
-    "SELECT column_type
-       FROM (DESCRIBE SELECT referenced_works FROM %s LIMIT 0)", read_all
-  ))$column_type[[1L]]
+    "DESCRIBE SELECT * FROM %s LIMIT 0", read_all
+  ))
+  probe <- structure(probe$column_type, names = probe$column_name)
 
-  replace_refs <- if (grepl("\\[\\]$", probe)) {
-    ""
-  } else {
-    ", json_extract_string(referenced_works, '$[*]') AS referenced_works"
+  key_list <- function(col) {
+    # Anything else (absent, or an all-NULL column typed e.g. INTEGER[]) holds
+    # no ids and is left as it is.
+    if (!col %in% names(probe)) return("")
+    src <- switch(probe[[col]],
+      "VARCHAR[]" = col,
+      VARCHAR = ,
+      JSON = sprintf("json_extract_string(%s, '$[*]')", col),
+      return("")
+    )
+    sprintf(", list_transform(%s, lambda r: osb_id_key(r)) AS %s", src, col)
   }
+  replace_refs <- paste0(
+    ", osb_id_key(id) AS id",
+    key_list("referenced_works"),
+    key_list("related_works")
+  )
 
   on.exit(
     try(DBI::dbExecute(con, "DROP TABLE IF EXISTS snowball_node_winners"),
@@ -395,7 +411,7 @@
             win.f AS win_file, win.r AS win_row
      FROM (
        SELECT
-         id,
+         osb_id_key(id) AS id,
          bool_or(relation = 'keypaper') AS is_keypaper,
          bool_or(relation = 'citing')   AS is_citing,
          bool_or(relation = 'cited')    AS is_cited,
@@ -409,7 +425,7 @@
            r := file_row_number
          )) AS win
        FROM %s
-       GROUP BY id
+       GROUP BY osb_id_key(id)
      )", read_all
   ))
 
@@ -522,7 +538,7 @@
       mode              = mode,
       snapshot_root     = if (is.null(snapshot)) NA_character_ else snapshot,
       snapshot_built_at = built_at,
-      keypapers         = paste(keypapers, collapse = ","),
+      keypapers         = paste(.osb_id_key(keypapers), collapse = ","),
       limit             = limit,
       created_at        = as.character(Sys.time()),
       openalexSnowball  = as.character(utils::packageVersion("openalexSnowball")),

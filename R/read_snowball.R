@@ -20,8 +20,10 @@
 #'   vintage of the citation index it was built from, the resolved keypapers,
 #'   and package versions. Defaults to `FALSE`, which keeps the return shape
 #'   `list(nodes, edges)`. The sidecar is written to disk either way.
-#' @param shorten_ids If `TRUE` the ids will be shortened, i.e. the part
-#'   `https://openalex.org/` will be removed
+#' @param shorten_ids Kept for compatibility. Snowballs written since
+#'   ecosystem standard 0.2 already carry bare ids (`W2741809807`), so this
+#'   changes nothing for them. For an older snowball with URL ids
+#'   (`https://openalex.org/W2741809807`), `TRUE` returns them bare.
 #'
 #' @return A list containing two elements: nodes and edges, which are either
 #'   `ArrowObject` representing the corpus or `tibble`s containing the data
@@ -100,7 +102,7 @@ read_snowball <- function(
   if (shorten_ids) {
     nodes <- nodes |>
       dplyr::mutate(
-        id = gsub("^https://openalex.org/", "", id)
+        id = sub("^.*/", "", id)
       )
   }
 
@@ -121,8 +123,8 @@ read_snowball <- function(
   if (shorten_ids) {
     edges <- edges |>
       dplyr::mutate(
-        from = gsub("^https://openalex.org/", "", from),
-        to = gsub("^https://openalex.org/", "", to)
+        from = sub("^.*/", "", from),
+        to = sub("^.*/", "", to)
       )
   }
 

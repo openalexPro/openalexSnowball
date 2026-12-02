@@ -316,6 +316,22 @@ snowball_duckdb_config <- function(
   list(con = con, temp_dir = temp_dir)
 }
 
+#' The ID key of an OpenAlex id (STANDARD.md A2)
+#'
+#' Drops a leading `openalex:`, keeps the part after the last `/` and
+#' upper-cases it, so `https://openalex.org/W1` (standard 0.1), `W1` and
+#' `openalex:w1` all become `W1`. `.osb_id_key_macro` creates the same as the DuckDB macro `osb_id_key()`.
+#' A later step replaces both with `openalexEcosystemCore::eco_id_key()`.
+#' @noRd
+.osb_id_key <- function(x) {
+  toupper(sub("^.*/", "", sub("^openalex:", "", x, ignore.case = TRUE)))
+}
+
+.osb_id_key_macro <- paste(
+  "CREATE OR REPLACE MACRO osb_id_key(x) AS",
+  "upper(regexp_extract(regexp_replace(x, '^openalex:', '', 'i'), '[^/]*$'))"
+)
+
 #' Read the resolved keypaper ids from the keypaper parquet
 #'
 #' `ORDER BY id` is load-bearing, not tidiness. This vector is handed to

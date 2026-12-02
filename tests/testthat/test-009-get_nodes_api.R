@@ -77,7 +77,7 @@ test_that("the API path builds a complete snowball from openalexPro output", {
 
   meta <- read_snowball(res, meta = TRUE)$meta
   expect_identical(meta$mode, "api")
-  expect_identical(meta$keypapers, paste(oa(c("W1", "W2")), collapse = ","))
+  expect_identical(meta$keypapers, "W1,W2")
 })
 
 test_that("the API path queries keypapers, then citing and cited by sorted id", {

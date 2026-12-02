@@ -218,8 +218,7 @@ test_that("select= projects node columns and always keeps the structural ones", 
 
   # and the construct is still complete
   expect_gt(nrow(sb$edges), 0L)
-  expect_setequal(sb$nodes$id[sb$nodes$oa_input],
-                  paste0("https://openalex.org/", f$ids[c(1, 4)]))
+  expect_setequal(sb$nodes$id[sb$nodes$oa_input], f$ids[c(1, 4)])
 })
 
 
@@ -290,7 +289,7 @@ test_that("nodes are deduplicated, with keypaper winning over citing over cited"
   expect_equal(nrow(n), dplyr::n_distinct(n$id))     # id is a key
 
   # keypapers keep oa_input = TRUE and are not demoted by another relation
-  kp <- paste0("https://openalex.org/", f$ids[c(1, 4)])
+  kp <- f$ids[c(1, 4)]   # bare ids (standard 0.2, I1)
   expect_setequal(n$id[n$oa_input], kp)
   expect_true(all(n$relation[n$id %in% kp] == "keypaper"))
 
@@ -346,7 +345,7 @@ test_that("is_keypaper / is_citing / is_cited record every role a work holds", {
   expect_true(all(n$is_keypaper | n$is_citing | n$is_cited))
 
   # the keypapers are flagged, and oa_input agrees with is_keypaper
-  kp <- paste0("https://openalex.org/", f$ids[c(1, 4)])
+  kp <- f$ids[c(1, 4)]   # bare ids (standard 0.2, I1)
   expect_setequal(n$id[n$is_keypaper], kp)
   expect_equal(n$oa_input, n$is_keypaper)
 

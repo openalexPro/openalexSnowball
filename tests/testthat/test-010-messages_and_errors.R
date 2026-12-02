@@ -147,6 +147,41 @@ test_that("a relation whose works were all promoted writes no partition", {
   expect_true(n$is_keypaper && n$is_cited && !n$is_citing)
 })
 
+test_that("URL and bare ids of one work link, and are written bare", {
+  # Standard 0.1 sources write https://openalex.org/W…, 0.2 sources bare W…;
+  # both must collapse to one node and link on the ID key (STANDARD A2).
+  out <- withr::local_tempdir()
+  write_rel(out, "keypaper", "W1",
+            refs = list(c("w2", "https://openalex.org/W9")))  # W9: outside
+  d <- file.path(out, "citing_parquet")
+  dir.create(d)
+  arrow::write_parquet(
+    data.frame(id = c("W3", "openalex:W1"), oa_input = "FALSE",
+               relation = "citing",
+               referenced_works = I(list("HTTP://OpenAlex.org/W1", character(0)))),
+    file.path(d, "data_0.parquet")
+  )
+  write_rel(out, "cited", "W2")   # URL id, cited as "w2" above
+  con <- DBI::dbConnect(.osb_duckdb())
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+
+  .assemble_nodes(out, con = con)
+  pro_snowball_extract_edges(file.path(out, "nodes"), output = out)
+  sb <- read_snowball(out, edge_type = c("core", "extended", "outside"),
+                      return_data = TRUE)
+
+  expect_setequal(sb$nodes$id, c("W1", "W2", "W3"))
+  expect_true(sb$nodes$is_keypaper[sb$nodes$id == "W1"])
+  expect_true(sb$nodes$is_citing[sb$nodes$id == "W1"])
+  e <- as.data.frame(sb$edges)[, c("from", "to", "edge_type")]
+  e <- e[order(e$from, e$to), ]
+  expect_identical(e$from, c("W1", "W1", "W3"))
+  expect_identical(e$to, c("W2", "W9", "W1"))
+  expect_identical(e$edge_type, c("core", "outside", "core"))
+  expect_identical(unlist(sb$nodes$referenced_works[sb$nodes$id == "W1"]),
+                   c("W2", "W9"))
+})
+
 test_that("a nodes/ that cannot be moved into place is an error", {
   skip_on_os("windows") # relies on POSIX directory permissions
   skip_if(identical(Sys.info()[["effective_user"]], "root"))
