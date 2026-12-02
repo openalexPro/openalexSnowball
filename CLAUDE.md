@@ -58,7 +58,7 @@ devtools::document()
 
 ### IDs (standard 0.2, I1)
 
-OpenAlex ids are written **bare** (`W2741809807`): `id`, `referenced_works`, `related_works` of `nodes/` and `from`/`to` of `edges/`. Every id comparison (pass 1 de-duplication, the edge joins in `extract_edges.sql`, snapshot keypaper matching) uses the ID key: the DuckDB macro `osb_id_key()` (created on the connection by `.assemble_nodes()` and `pro_snowball_extract_edges()`) and its R twin `.osb_id_key()`, so URL ids from standard 0.1 sources still link. Both are to be replaced by `openalexEcosystemCore::eco_id_key()` once the installed core has it. `read_snowball(shorten_ids =)` only matters for snowballs written before 0.2.
+OpenAlex ids are written **bare** (`W2741809807`): `id`, `referenced_works`, `related_works` of `nodes/` and `from`/`to` of `edges/`. Every id comparison (pass 1 de-duplication, the edge joins in `extract_edges.sql`, snapshot keypaper matching) uses the ID key: the DuckDB macro `osb_id_key()` (created on the connection by `.assemble_nodes()` and `pro_snowball_extract_edges()`) which does what `openalexEcosystemCore::eco_id_key()` does in R (used for the R-side comparisons; keep the two in step), so URL ids from standard 0.1 sources still link. DuckDB connections come from `openalexEcosystemCore::eco_duckdb()` / `eco_con()`; `.osb_con()` keeps only the "auto" sizing and the spill path. `read_snowball(shorten_ids =)` only matters for snowballs written before 0.2.
 
 ### Node roles
 

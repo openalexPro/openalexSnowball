@@ -84,7 +84,7 @@ test_that(".osb_con applies the settings it is given", {
     DBI::dbGetQuery(duck$con,
                     sprintf("SELECT current_setting('%s') AS v", k))$v[[1L]]
   }
-  expect_equal(.osb_parse_bytes(get1("memory_limit")), 1e9, tolerance = 0.01)
+  expect_equal(openalexEcosystemCore::eco_parse_bytes(get1("memory_limit")), 1e9, tolerance = 0.01)
   expect_equal(as.integer(get1("threads")), 2L)
   expect_true(as.logical(get1("preserve_insertion_order")))
   expect_true(dir.exists(duck$temp_dir))
@@ -116,16 +116,16 @@ test_that("a user-supplied temp_directory is a root, not the final path", {
 })
 
 test_that("memory and thread budgets divide by the declared concurrency", {
-  skip_if(is.na(.osb_total_ram_bytes()), "could not determine RAM")
-  one  <- .osb_parse_bytes(.osb_auto_memory(1L))
-  four <- .osb_parse_bytes(.osb_auto_memory(4L))
+  skip_if(is.na(openalexEcosystemCore::eco_total_ram_bytes()), "could not determine RAM")
+  one  <- openalexEcosystemCore::eco_parse_bytes(.osb_auto_memory(1L))
+  four <- openalexEcosystemCore::eco_parse_bytes(.osb_auto_memory(4L))
 
   # Dividing by concurrency, but never below the 1 GB floor -- and on a small
   # CI runner the floor is what you get, so asserting plain proportionality
   # would pass locally and fail there.
   expect_equal(four, max(1024^3, one / 4), tolerance = 0.02)
   expect_gte(one, four)
-  expect_gte(.osb_parse_bytes(.osb_auto_memory(10000L)), 1024^3)
+  expect_gte(openalexEcosystemCore::eco_parse_bytes(.osb_auto_memory(10000L)), 1024^3)
   expect_gte(.osb_auto_threads(1L), .osb_auto_threads(8L))
   expect_gte(.osb_auto_threads(10000L), 1L)
 })
@@ -138,7 +138,7 @@ test_that("keypaper ids come back sorted", {
   tmp <- withr::local_tempdir()
   kp <- file.path(tmp, "keypaper_parquet")
   dir.create(kp, recursive = TRUE)
-  con <- DBI::dbConnect(.osb_duckdb())
+  con <- DBI::dbConnect(openalexEcosystemCore::eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   DBI::dbExecute(con, "SET preserve_insertion_order = false")
 
@@ -179,25 +179,17 @@ test_that(".osb_con applies the optional spill-cap and open-file settings", {
     DBI::dbGetQuery(duck$con,
                     sprintf("SELECT current_setting('%s') AS v", k))$v[[1L]]
   }
-  expect_equal(.osb_parse_bytes(get1("max_temp_directory_size")), 2 * 1024^3,
+  expect_equal(openalexEcosystemCore::eco_parse_bytes(get1("max_temp_directory_size")), 2 * 1024^3,
                tolerance = 0.01)
   expect_equal(as.integer(get1("partitioned_write_max_open_files")), 7L)
   # temp_directory = NULL leaves DuckDB's default and creates no spill dir
   expect_null(duck$temp_dir)
 })
 
-test_that(".osb_parse_bytes() understands units and rejects garbage", {
-  expect_identical(.osb_parse_bytes("512"), 512)
-  expect_identical(.osb_parse_bytes("1.5 GiB"), 1.5 * 1024^3)
-  expect_identical(.osb_parse_bytes("4MB"), 4 * 1024^2)
-  expect_identical(.osb_parse_bytes("2k"), 2048)
-  expect_identical(.osb_parse_bytes("lots"), NA_real_)
-  expect_identical(.osb_parse_bytes("4 XB"), NA_real_)
-})
-
 test_that("auto budgets emit no SET when RAM or cores are unknown", {
   # Falling back to DuckDB's own default beats guessing a number.
-  local_mocked_bindings(.osb_total_ram_bytes = function() NA_real_)
+  local_mocked_bindings(eco_total_ram_bytes = function() NA_real_,
+                        .package = "openalexEcosystemCore")
   expect_null(.osb_auto_memory(1L))
 
   local_mocked_bindings(availableCores = function(...) stop("no cores"),
@@ -205,7 +197,7 @@ test_that("auto budgets emit no SET when RAM or cores are unknown", {
   expect_null(.osb_auto_threads(1L))
 
   # and .osb_con() then leaves both settings at DuckDB's values
-  bare <- DBI::dbConnect(.osb_duckdb())
+  bare <- DBI::dbConnect(openalexEcosystemCore::eco_duckdb())
   on.exit(DBI::dbDisconnect(bare, shutdown = TRUE), add = TRUE)
   default_threads <- DBI::dbGetQuery(
     bare, "SELECT current_setting('threads') AS v")$v[[1L]]
@@ -218,11 +210,3 @@ test_that("auto budgets emit no SET when RAM or cores are unknown", {
   )
 })
 
-test_that(".osb_duckdb() opens a connection without the storage message", {
-  withr::local_options(duckdb.home = NULL)
-  withr::local_envvar(DUCKDB_R_HOME = "")
-  expect_silent(drv <- .osb_duckdb())
-  con <- DBI::dbConnect(drv)
-  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-  expect_equal(DBI::dbGetQuery(con, "SELECT 1 AS x")$x, 1)
-})

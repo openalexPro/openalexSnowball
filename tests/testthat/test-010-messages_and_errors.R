@@ -121,7 +121,7 @@ test_that(".assemble_nodes() refuses to assemble nothing", {
   out <- withr::local_tempdir()
   # an empty *_parquet directory does not count as collected
   dir.create(file.path(out, "citing_parquet"))
-  con <- DBI::dbConnect(.osb_duckdb())
+  con <- DBI::dbConnect(openalexEcosystemCore::eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   expect_error(.assemble_nodes(out, con = con), "No nodes were collected.")
 })
@@ -133,7 +133,7 @@ test_that("a relation whose works were all promoted writes no partition", {
   out <- withr::local_tempdir()
   write_rel(out, "keypaper", "W1", refs = list("https://openalex.org/W1"))
   write_rel(out, "cited", "W1")
-  con <- DBI::dbConnect(.osb_duckdb())
+  con <- DBI::dbConnect(openalexEcosystemCore::eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
   msgs <- testthat::capture_messages(
@@ -145,6 +145,19 @@ test_that("a relation whose works were all promoted writes no partition", {
   n <- arrow::open_dataset(file.path(out, "nodes")) |> dplyr::collect()
   expect_identical(nrow(n), 1L)
   expect_true(n$is_keypaper && n$is_cited && !n$is_citing)
+})
+
+test_that("the osb_id_key() SQL macro matches eco_id_key()", {
+  x <- c("https://openalex.org/W123", "HTTP://OpenAlex.org/w1", "openalex:W1",
+         "OPENALEX:w5", "zenodo:10.5281/zenodo.1", "W4", NA)
+  con <- DBI::dbConnect(openalexEcosystemCore::eco_duckdb())
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+  DBI::dbExecute(con, .osb_id_key_macro)
+  got <- DBI::dbGetQuery(con, paste0(
+    "SELECT osb_id_key(x) AS k FROM (SELECT unnest(",
+    openalexEcosystemCore::eco_sql_list(x), ") AS x)"
+  ))$k
+  expect_identical(got, openalexEcosystemCore::eco_id_key(x))
 })
 
 test_that("URL and bare ids of one work link, and are written bare", {
@@ -162,7 +175,7 @@ test_that("URL and bare ids of one work link, and are written bare", {
     file.path(d, "data_0.parquet")
   )
   write_rel(out, "cited", "W2")   # URL id, cited as "w2" above
-  con <- DBI::dbConnect(.osb_duckdb())
+  con <- DBI::dbConnect(openalexEcosystemCore::eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
   .assemble_nodes(out, con = con)
@@ -202,7 +215,7 @@ test_that("a nodes/ that cannot be moved into place is an error", {
   )
   withr::defer(Sys.chmod(out, "0755"))
 
-  con <- DBI::dbConnect(.osb_duckdb())
+  con <- DBI::dbConnect(openalexEcosystemCore::eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   expect_error(
     suppressWarnings(.assemble_nodes(out, con = con)),

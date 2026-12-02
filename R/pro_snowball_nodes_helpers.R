@@ -194,7 +194,7 @@
     ids = keypaper_ids, index_file = .snapshot_index(snapshot, "id"),
     backend = "r", columns = "id", verbose = FALSE
   )
-  missing <- keypaper_ids[!.osb_id_key(keypaper_ids) %in% .osb_id_key(found$id)]
+  missing <- keypaper_ids[!openalexEcosystemCore::eco_id_key(keypaper_ids) %in% openalexEcosystemCore::eco_id_key(found$id)]
   if (length(missing) == length(keypaper_ids)) {
     stop("None of the keypapers are present in the snapshot: ",
          paste(utils::head(missing, 5L), collapse = ", "),
@@ -538,7 +538,7 @@
       mode              = mode,
       snapshot_root     = if (is.null(snapshot)) NA_character_ else snapshot,
       snapshot_built_at = built_at,
-      keypapers         = paste(.osb_id_key(keypapers), collapse = ","),
+      keypapers         = paste(openalexEcosystemCore::eco_id_key(keypapers), collapse = ","),
       limit             = limit,
       created_at        = as.character(Sys.time()),
       openalexSnowball  = as.character(utils::packageVersion("openalexSnowball")),

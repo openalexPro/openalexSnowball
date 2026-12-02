@@ -164,43 +164,6 @@ snowball_duckdb_config <- function(
   out
 }
 
-# -- byte helpers ------------------------------------------------------------
-
-#' @noRd
-.osb_parse_bytes <- function(x) {
-  x <- trimws(as.character(x))
-  m <- regmatches(x, regexec("^([0-9.]+)\\s*([KMGTP]?)i?B?$", x,
-                             ignore.case = TRUE))[[1L]]
-  if (length(m) != 3L) return(NA_real_)
-  mult <- switch(toupper(m[[3L]]),
-    "K" = 1024, "M" = 1024^2, "G" = 1024^3, "T" = 1024^4, "P" = 1024^5, 1
-  )
-  as.numeric(m[[2L]]) * mult
-}
-
-#' Total physical RAM in bytes
-#'
-#' Derived from DuckDB rather than platform calls: a bare connection's
-#' `memory_limit` is 80% of physical RAM, so dividing by 0.8 recovers the
-#' total without `sysctl` / `/proc/meminfo` / a new dependency. Cached.
-#'
-#' @return Bytes, or `NA_real_`.
-#' @noRd
-.osb_total_ram_bytes <- local({
-  cached <- NULL
-  function() {
-    if (!is.null(cached)) return(cached)
-    out <- tryCatch({
-      con <- DBI::dbConnect(.osb_duckdb())
-      on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-      v <- DBI::dbGetQuery(con, "SELECT current_setting('memory_limit') AS v")$v[[1L]]
-      .osb_parse_bytes(v) / 0.8
-    }, error = function(e) NA_real_)
-    if (!is.na(out)) cached <<- out
-    out
-  }
-})
-
 #' Derive the memory limit for one connection
 #'
 #' Half of physical RAM, divided by the declared concurrency, floored at 1 GB.
@@ -209,7 +172,7 @@ snowball_duckdb_config <- function(
 #' @return A memory-limit string, or `NULL` to emit no `SET`.
 #' @noRd
 .osb_auto_memory <- function(concurrency = 1L) {
-  total <- .osb_total_ram_bytes()
+  total <- openalexEcosystemCore::eco_total_ram_bytes()
   if (!is.finite(total)) return(NULL)
   bytes <- max(1024^3, total * 0.5 / max(1L, as.integer(concurrency)))
   sprintf("%.0fMB", bytes / 1024^2)
@@ -249,29 +212,6 @@ snowball_duckdb_config <- function(
   file.path(base, key, gsub("[^A-Za-z0-9._-]", "_", tag))
 }
 
-#' DuckDB driver without the storage-location message
-#'
-#' duckdb >= 2.0.0 announces where it keeps extensions and secrets every
-#' time `duckdb()` has to pick that location itself (up to 60 times per
-#' non-interactive session, and it may prompt to create `~/.duckdb` in an
-#' interactive one). Making the choice explicit silences it. We pick exactly
-#' what duckdb would have picked -- the shared `~/.duckdb` if it exists, a
-#' per-session temporary directory otherwise -- and leave a user's own
-#' choice (`duckdb.home` option, `DUCKDB_R_HOME`) alone. Same as
-#' openalexPro's `.pro_duckdb()`.
-#'
-#' @return A duckdb driver object.
-#' @keywords internal
-#' @noRd
-.osb_duckdb <- function() {
-  user_chose <- !is.null(getOption("duckdb.home")) ||
-    nzchar(Sys.getenv("DUCKDB_R_HOME"))
-  if (user_chose || !"shared_home" %in% names(formals(duckdb::duckdb))) {
-    return(duckdb::duckdb())
-  }
-  duckdb::duckdb(shared_home = dir.exists("~/.duckdb"))
-}
-
 #' Open a configured DuckDB connection
 #'
 #' @param cfg A resolved configuration (see [.osb_resolve_duckdb_config()]).
@@ -281,55 +221,42 @@ snowball_duckdb_config <- function(
 #'   default was left in place). The caller disconnects and unlinks.
 #' @noRd
 .osb_con <- function(cfg, tag = "main", output = NULL) {
-  con <- DBI::dbConnect(.osb_duckdb(), read_only = FALSE)
-
-  set <- function(key, value) {
-    DBI::dbExecute(con, paste0("SET ", key, " = ", value))
-  }
-  qstr <- function(x) paste0("'", gsub("'", "''", as.character(x)), "'")
-
-  set("preserve_insertion_order",
-      if (isTRUE(cfg$preserve_insertion_order)) "true" else "false")
-
   mem <- cfg$memory_limit
   if (identical(mem, "auto")) mem <- .osb_auto_memory(cfg$concurrency)
-  if (!is.null(mem)) set("memory_limit", qstr(mem))
 
   thr <- cfg$threads
   if (identical(thr, "auto")) thr <- .osb_auto_threads(cfg$concurrency)
-  if (!is.null(thr)) set("threads", as.integer(thr))
 
   temp_dir <- NULL
   if (!is.null(cfg$temp_directory)) {
     temp_dir <- .osb_temp_dir(cfg$temp_directory, tag, output)
-    dir.create(temp_dir, recursive = TRUE, showWarnings = FALSE)
-    set("temp_directory", qstr(temp_dir))
   }
-  if (!is.null(cfg$max_temp_directory_size)) {
-    set("max_temp_directory_size", qstr(cfg$max_temp_directory_size))
-  }
-  if (!is.null(cfg$partitioned_write_max_open_files)) {
-    set("partitioned_write_max_open_files",
-        as.integer(cfg$partitioned_write_max_open_files))
-  }
+
+  con <- openalexEcosystemCore::eco_con(
+    memory_limit = if (!is.null(mem)) as.character(mem),
+    temp_dir = temp_dir,
+    threads = thr,
+    preserve_order = isTRUE(cfg$preserve_insertion_order),
+    max_temp_directory_size = if (!is.null(cfg$max_temp_directory_size)) {
+      as.character(cfg$max_temp_directory_size)
+    },
+    partitioned_write_max_open_files = if (!is.null(cfg$partitioned_write_max_open_files)) {
+      as.integer(cfg$partitioned_write_max_open_files)
+    }
+  )
 
   list(con = con, temp_dir = temp_dir)
 }
 
-#' The ID key of an OpenAlex id (STANDARD.md A2)
+#' `openalexEcosystemCore::eco_id_key()` as a DuckDB macro, `osb_id_key()`
 #'
-#' Drops a leading `openalex:`, keeps the part after the last `/` and
-#' upper-cases it, so `https://openalex.org/W1` (standard 0.1), `W1` and
-#' `openalex:w1` all become `W1`. `.osb_id_key_macro` creates the same as the DuckDB macro `osb_id_key()`.
-#' A later step replaces both with `openalexEcosystemCore::eco_id_key()`.
+#' Same steps as `eco_id_key()`: strip `http(s)://openalex.org/` and then a
+#' leading `openalex:` (any case), keep the part after the last `/`, upper-case.
 #' @noRd
-.osb_id_key <- function(x) {
-  toupper(sub("^.*/", "", sub("^openalex:", "", x, ignore.case = TRUE)))
-}
-
 .osb_id_key_macro <- paste(
-  "CREATE OR REPLACE MACRO osb_id_key(x) AS",
-  "upper(regexp_extract(regexp_replace(x, '^openalex:', '', 'i'), '[^/]*$'))"
+  "CREATE OR REPLACE MACRO osb_id_key(x) AS upper(regexp_extract(",
+  "regexp_replace(regexp_replace(x, '^https?://openalex\\.org/', '', 'i'),",
+  "'^openalex:', '', 'i'), '[^/]*$'))"
 )
 
 #' Read the resolved keypaper ids from the keypaper parquet

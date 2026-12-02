@@ -1,5 +1,10 @@
 # openalexSnowball (development version)
 
+* Uses the shared helpers of openalexEcosystemCore
+  (openalexPro/openalexPro_Ecosystem#8): DuckDB driver and connections
+  (`eco_duckdb()`, `eco_con()`), byte sizes and total RAM, and the OpenAlex ID
+  key (`eco_id_key()`). No visible behaviour change.
+
 * **Breaking:** snowballs carry bare OpenAlex ids (`W2741809807`, ecosystem
   standard 0.2, rule I1), not URLs: `id`, `referenced_works` and
   `related_works` of `nodes`, and `from`/`to` of `edges` (an `outside` edge
