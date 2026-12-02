@@ -65,6 +65,7 @@ test_that("snowball_duckdb_config returns a validated object", {
   expect_s3_class(cfg, "openalexSnowball_duckdb_config")
   expect_identical(cfg$memory_limit, "8GB")
   expect_identical(.osb_resolve_duckdb_config(cfg)$concurrency, 4)
+  expect_identical(snowball_duckdb_config(temp_dir = "/x")$temp_directory, "/x")
 })
 
 test_that(".osb_con applies the settings it is given", {

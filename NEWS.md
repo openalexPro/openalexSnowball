@@ -1,5 +1,10 @@
 # openalexSnowball (development version)
 
+* **Breaking:** argument names follow STANDARD P10
+  (openalexPro/openalexPro_Ecosystem#8): `snowball_duckdb_config(temp_dir)`
+  (was `temp_directory`). The field of the returned configuration (and of the
+  `duckdb_config` setting) is still `temp_directory`.
+
 * Uses the shared helpers of openalexEcosystemCore
   (openalexPro/openalexPro_Ecosystem#8): DuckDB driver and connections
   (`eco_duckdb()`, `eco_con()`), byte sizes and total RAM, and the OpenAlex ID

@@ -148,7 +148,7 @@ test_that("snapshot may be given as a root_dir or as the parquet dir", {
 test_that("a missing citation index names the builder that creates it", {
   tmp <- withr::local_tempdir()
   corpus <- make_tiny_corpus(tmp)
-  openalexSnapshot::build_corpus_index(corpus_dir = corpus, backend = "r",
+  openalexSnapshot::build_corpus_index(corpus = corpus, backend = "r",
                                        verbose = FALSE)
   out <- withr::local_tempdir(); unlink(out, recursive = TRUE)
 

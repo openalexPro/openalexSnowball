@@ -23,7 +23,8 @@
 #' @param memory_limit DuckDB `memory_limit`. `"auto"` (the default) derives a
 #'   budget from physical RAM and `concurrency`; `NULL` leaves DuckDB's own
 #'   default of ~80% of RAM; anything else is passed through (e.g. `"8GB"`).
-#' @param temp_directory Root for DuckDB's spill files. `"auto"` (the default)
+#' @param temp_dir Root for DuckDB's spill files (the configuration field
+#'   `temp_directory`). `"auto"` (the default)
 #'   uses a private directory under [tempdir()]. A path you supply is treated
 #'   as a **root**: a `<pid>-<output hash>/<stage>` leaf is always appended, so
 #'   setting one path for a whole worker pool stays safe. `NULL` leaves
@@ -70,7 +71,7 @@
 #' @export
 snowball_duckdb_config <- function(
   memory_limit = "auto",
-  temp_directory = "auto",
+  temp_dir = "auto",
   threads = "auto",
   preserve_insertion_order = FALSE,
   partitioned_write_max_open_files = NULL,
@@ -79,7 +80,7 @@ snowball_duckdb_config <- function(
 ) {
   cfg <- list(
     memory_limit = memory_limit,
-    temp_directory = temp_directory,
+    temp_directory = temp_dir,
     threads = threads,
     preserve_insertion_order = preserve_insertion_order,
     partitioned_write_max_open_files = partitioned_write_max_open_files,
