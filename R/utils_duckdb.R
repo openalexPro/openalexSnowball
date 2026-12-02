@@ -15,8 +15,6 @@
 # is the colliding-spill-file corruption openalexSnapshot documents in
 # build_citation_index().
 
-`%||%` <- function(x, y) if (is.null(x)) y else x
-
 #' Configuration for the DuckDB connections used by a snowball
 #'
 #' `pro_snowball()` opens DuckDB twice -- once to assemble `nodes/`, once to
