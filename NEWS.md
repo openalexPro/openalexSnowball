@@ -1,5 +1,7 @@
 # openalexSnowball (development version)
 
+* Requires R >= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).
+
 # openalexSnowball 0.15.6
 
 - DuckDB connections no longer print duckdb 2.0's "storing downloaded
