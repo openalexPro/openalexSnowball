@@ -103,7 +103,7 @@ test_that("edges orient as A cites B and come only from referenced_works", {
   sb <- read_snowball(res, return_data = TRUE, shorten_ids = TRUE)
   # `from` is always a node in the dataset; `to` may be outside it
   expect_true(all(sb$edges$from %in% sb$nodes$id))
-  expect_true(any(!sb$edges$to %in% sb$nodes$id)) # the dangling refs
+  expect_true(!all(sb$edges$to %in% sb$nodes$id)) # the dangling refs
 })
 
 test_that("snapshot nodes use the snapshot-native schema", {

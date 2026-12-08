@@ -132,7 +132,7 @@ pro_snowball_get_nodes <- function(
     # ~43 URLs for 2137 seeds, straight on the critical path. Derive the
     # chunk size from `workers` for the same reason .nodes_from_api() does.
     kp_chunk <- .chunk_limit_for(
-      length(if (!is.null(identifier)) identifier else doi),
+      length(identifier %||% doi),
       workers,
       chunk_limit
     )
@@ -180,7 +180,7 @@ pro_snowball_get_nodes <- function(
       stop(
         "The OpenAlex API returned no records for the requested keypaper(s): ",
         paste(
-          utils::head(if (!is.null(identifier)) identifier else doi, 5L),
+          utils::head(identifier %||% doi, 5L),
           collapse = ", "
         ),
         ".\nThey may have been merged or withdrawn since. Check them at ",

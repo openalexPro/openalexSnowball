@@ -333,7 +333,8 @@
 #' Resolve keypapers against a snapshot, without touching the API
 #' @noRd
 .keypaper_ids_snapshot <- function(identifier, doi, snapshot, verbose) {
-  kp <- if (!is.null(identifier)) identifier else doi
+  kp <- identifier %||% doi
+  # jarl-ignore undesirable_operator: openalexSnapshot's keypaper resolver is shared within the ecosystem but not part of its public API
   openalexSnapshot:::.oas_resolve_keypaper(
     kp,
     root_dir = snapshot,
@@ -647,7 +648,7 @@
   arrow::write_parquet(
     data.frame(
       mode = mode,
-      snapshot_root = if (is.null(snapshot)) NA_character_ else snapshot,
+      snapshot_root = snapshot %||% NA_character_,
       snapshot_built_at = built_at,
       keypapers = paste(
         openalexEcosystemCore::eco_id_key(keypapers),
@@ -689,7 +690,7 @@
       full.names = FALSE,
       recursive = FALSE
     )
-    d <- sub("^updated_date=", "", grep("^updated_date=", d, value = TRUE))
+    d <- sub("^updated_date=", "", grepv("^updated_date=", d))
     if (length(d)) src$release <- max(d)
   }
   openalexEcosystemCore::write_dataset_json(
