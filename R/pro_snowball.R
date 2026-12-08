@@ -109,6 +109,10 @@
 #' @param keep_intermediates Keep the `*_json` / `*_parquet` working
 #'   directories instead of deleting them once `edges/` is written. Default
 #'   `FALSE`. Useful for debugging or for repeated resumes.
+#' @param name Name of the snowball: the nodes are written to the partition
+#'   `nodes/query=<name>/relation=<relation>/` (STANDARD L2), with a
+#'   `_query.json` recording the run (Q1). A valid folder name; default
+#'   `"snowball"`.
 #' @param output parquet dataset; default: temporary directory.
 #' @param verbose Logical indicating whether to show a verbose information.
 #'   Defaults to `FALSE`
@@ -219,10 +223,12 @@ pro_snowball <- function(
   resume = FALSE,
   keep_intermediates = FALSE,
   output = tempfile(fileext = ".snowball"),
-  verbose = FALSE
+  verbose = FALSE,
+  name = "snowball"
 ) {
   workers <- .check_workers(workers)
   endpoint <- .check_endpoint(endpoint)
+  openalexEcosystemCore::eco_check_name(name)
   # Validate early so a typo'd field fails before hours of fetching.
   invisible(.osb_resolve_duckdb_config(duckdb_config))
   if (!xor(is.null(identifier), is.null(doi))) {
@@ -295,6 +301,7 @@ pro_snowball <- function(
       cleanup = FALSE,
       prepared = TRUE,
       output = output,
+      name = name,
       verbose = verbose
     ),
     error = function(e) .osb_rethrow_resumable(output, stage, e)

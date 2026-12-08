@@ -27,6 +27,10 @@
 #'   once the nodes are assembled. Default `TRUE`. [pro_snowball()] passes
 #'   `FALSE` and cleans up after edge extraction instead, so that a failure
 #'   there is still resumable.
+#' @param name Name of the snowball: the nodes are written to the partition
+#'   `nodes/query=<name>/relation=<relation>/` (STANDARD L2), with a
+#'   `_query.json` recording the run (Q1). A valid folder name; default
+#'   `"snowball"`.
 #' @param output parquet dataset; default: temporary directory.
 #' @param verbose Logical indicating whether to show a verbose information.
 #'   Defaults to `FALSE`
@@ -55,10 +59,12 @@ pro_snowball_get_nodes <- function(
   cleanup = TRUE,
   prepared = FALSE,
   output = tempfile(fileext = ".snowball"),
-  verbose = FALSE
+  verbose = FALSE,
+  name = "snowball"
 ) {
   workers <- .check_workers(workers)
   endpoint <- .check_endpoint(endpoint)
+  openalexEcosystemCore::eco_check_name(name)
   cfg <- .osb_resolve_duckdb_config(duckdb_config)
   if (is.null(limit)) {
     limit <- "none"
@@ -234,7 +240,16 @@ pro_snowball_get_nodes <- function(
 
   # Combine individual parquet files to nodes parquet ----------------------
 
-  .assemble_nodes(output, con = con, verbose = verbose)
+  .assemble_nodes(output, con = con, verbose = verbose, name = name)
+  .write_nodes_query_json(
+    output,
+    name,
+    snapshot = snapshot,
+    keypapers = keypaper_ids,
+    limit = limit,
+    select = select,
+    endpoint = endpoint
+  )
   .write_nodes_dataset_json(output, snapshot)
   .osb_mark_done(output, "nodes")
 

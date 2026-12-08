@@ -176,7 +176,10 @@ test_that("a relation whose works were all promoted writes no partition", {
   )
   expect_true(any(grepl("No works survive as relation = 'cited'", msgs)))
   expect_false(any(grepl("relation = 'citing'", msgs)))
-  expect_identical(list.files(file.path(out, "nodes")), "relation=keypaper")
+  expect_identical(
+    list.files(file.path(out, "nodes", "query=snowball")),
+    "relation=keypaper"
+  )
   n <- arrow::open_dataset(file.path(out, "nodes")) |> dplyr::collect()
   expect_identical(nrow(n), 1L)
   expect_true(n$is_keypaper && n$is_cited && !n$is_citing)

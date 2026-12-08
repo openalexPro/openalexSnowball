@@ -46,7 +46,7 @@ devtools::document()
 
 1. **`pro_snowball()`** — Top-level orchestrator. Accepts `identifier` (OpenAlex IDs) or `doi` (mutually exclusive). Returns path to the output directory.
 
-2. **`pro_snowball_get_nodes()`** — Phase 1: collects the keypapers and their citing/cited works, and assembles `output/nodes/`, partitioned by `relation` (`keypaper`, `citing`, `cited`), with a `_dataset.json` (`.write_nodes_dataset_json()`). Two backends:
+2. **`pro_snowball_get_nodes()`** — Phase 1: collects the keypapers and their citing/cited works, and assembles `output/nodes/`, partitioned by `query=<name>/` (STANDARD L2, `name` default `"snowball"`, with a `_query.json`) and below it by `relation` (`keypaper`, `citing`, `cited`), with a `_dataset.json` (`.write_nodes_dataset_json()`). Two backends:
    - **API** (default): `openalexPro::pro_query()` → `pro_request()` (JSON) → `pro_request_parquet()`.
    - **Snapshot** (`snapshot = <path>`): entirely offline, via `openalexSnapshot::lookup_by_id()`, `get_citing()` and `get_cited()`. Requires the corpus index, citation index, and the DOI index if keypapers are given as DOIs.
 

@@ -400,7 +400,12 @@
 #' @param verbose Print progress.
 #' @return Path to the nodes dataset.
 #' @noRd
-.assemble_nodes <- function(output, con, verbose = FALSE) {
+.assemble_nodes <- function(
+  output,
+  con,
+  verbose = FALSE,
+  name = "snowball"
+) {
   have <- function(rel) {
     d <- file.path(output, paste0(rel, "_parquet"))
     dir.exists(d) &&
@@ -561,7 +566,11 @@
       next
     }
 
-    part_dir <- file.path(building, paste0("relation=", rel))
+    part_dir <- file.path(
+      building,
+      paste0("query=", name),
+      paste0("relation=", rel)
+    )
     dir.create(part_dir, recursive = TRUE, showWarnings = FALSE)
 
     # The join key is a physical row address, so the build side carries no id
@@ -699,7 +708,40 @@
     utils::packageVersion("openalexSnowball"),
     "snowball",
     id_format = "<id>",
-    partition_keys = "relation",
+    partition_keys = c("query", "relation"),
     derived_from = list(src)
+  )
+}
+
+#' Write `_query.json` into `nodes/query=<name>/` (STANDARD Q1)
+#'
+#' Records how the snowball was produced, enough to repeat it: the keypapers,
+#' the backend (API endpoint or snapshot with its release) and the options
+#' that define the nodes.
+#' @noRd
+.write_nodes_query_json <- function(
+  output,
+  name,
+  snapshot,
+  keypapers,
+  limit,
+  select,
+  endpoint
+) {
+  dir <- file.path(output, "nodes", paste0("query=", name))
+  if (!dir.exists(dir)) {
+    return(invisible(NULL))
+  }
+  openalexEcosystemCore::eco_write_query_json(
+    list(
+      source = if (is.null(snapshot)) "openalex-api" else "openalex-snapshot",
+      endpoint = if (is.null(snapshot)) endpoint,
+      snapshot = snapshot,
+      keypapers = I(openalexEcosystemCore::eco_id_key(keypapers)),
+      limit = limit,
+      select = if (!is.null(select)) I(select)
+    ),
+    dir,
+    package = "openalexSnowball"
   )
 }

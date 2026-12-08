@@ -53,7 +53,7 @@ return_data = FALSE, shorten_ids = FALSE, meta = FALSE)`
 
 `id` is a key: each work appears once. Roles are three independent flags,
 `is_keypaper`, `is_citing` (cites a keypaper), `is_cited` (cited by a keypaper);
-any combination can be `TRUE`. `relation` is the partition key of `nodes/` and
+any combination can be `TRUE`. `relation` is the partition key below `query=<name>/` (`name`, default `"snowball"`) and
 holds only the highest-precedence role (`keypaper` > `citing` > `cited`), so
 `relation == "cited"` misses works that are also citing. Filter on the flags.
 
@@ -116,7 +116,7 @@ snowball_duckdb_config(memory_limit = "8GB", concurrency = 4)
 
 ```
 snowball/
-├── nodes/                  # the works, partitioned by relation=; _dataset.json
+├── nodes/                  # the works: query=<name>/relation=<relation>/; _dataset.json
 ├── edges/                  # from, to, partitioned by edge_type=
 ├── snowball_meta.parquet   # provenance (read_snowball(meta = TRUE))
 └── _snowball_run.parquet   # run parameters, used by resume

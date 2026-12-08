@@ -27,7 +27,17 @@ test_that("snapshot mode produces the same construct as the API path", {
   # deduplicated: if everything the keypapers cite is itself a keypaper or a
   # citer, those rows are promoted and `relation=cited` is never written.
   # DuckDB does not write empty partitions.
-  parts <- list.files(file.path(res, "nodes"), pattern = "^[^_]")
+  expect_identical(
+    list.files(file.path(res, "nodes"), pattern = "^[^_]"),
+    "query=snowball"
+  )
+  expect_true(file.exists(
+    file.path(res, "nodes", "query=snowball", "_query.json")
+  ))
+  parts <- list.files(
+    file.path(res, "nodes", "query=snowball"),
+    pattern = "^[^_]"
+  )
   expect_true(all(
     parts %in% c("relation=keypaper", "relation=citing", "relation=cited")
   ))
@@ -253,7 +263,12 @@ test_that("provenance records the mode and the snapshot vintage", {
   # nodes/ is a corpus: _dataset.json names the snapshot as its source (T2)
   ds <- jsonlite::read_json(file.path(res, "nodes", "_dataset.json"))
   expect_equal(ds$writer$prefix, "snowball")
-  expect_equal(ds$partition_keys, list("relation"))
+  expect_equal(ds$partition_keys, list("query", "relation"))
+  q <- jsonlite::read_json(
+    file.path(res, "nodes", "query=snowball", "_query.json")
+  )
+  expect_equal(q$source, "openalex-snapshot")
+  expect_match(q$writer, "^openalexSnowball ")
   expect_equal(ds$derived_from[[1]]$source, "openalex-snapshot")
 
   # $nodes and $edges keep their positions

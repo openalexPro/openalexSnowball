@@ -18,7 +18,8 @@ pro_snowball(
   resume = FALSE,
   keep_intermediates = FALSE,
   output = tempfile(fileext = ".snowball"),
-  verbose = FALSE
+  verbose = FALSE,
+  name = "snowball"
 )
 }
 \arguments{
@@ -145,6 +146,11 @@ directories instead of deleting them once \verb{edges/} is written. Default
 
 \item{verbose}{Logical indicating whether to show a verbose information.
 Defaults to \code{FALSE}}
+
+\item{name}{Name of the snowball: the nodes are written to the partition
+\verb{nodes/query=<name>/relation=<relation>/} (STANDARD L2), with a
+\verb{_query.json} recording the run (Q1). A valid folder name; default
+\code{"snowball"}.}
 }
 \value{
 The folder of the results containing multiple subfolders.

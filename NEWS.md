@@ -1,7 +1,13 @@
 # openalexSnowball (development version)
 
+* **Breaking:** `nodes/` follows STANDARD L2 and Q1: the nodes are in
+  `nodes/query=<name>/relation=<relation>/`, with a `_query.json` in
+  `query=<name>/` recording the run (keypapers, API endpoint or snapshot, `limit`,
+  `select`). New argument `name` (default `"snowball"`) of `pro_snowball()` and
+  `pro_snowball_get_nodes()`. `read_snowball()` nodes gain a `query` column, as
+  they have `relation`.
 * `nodes/` carries a `_dataset.json` (STANDARD D1, T2): writer `snowball`, partition
-  key `relation`, and in `derived_from` the OpenAlex API or the snapshot with its
+  keys `query` and `relation`, and in `derived_from` the OpenAlex API or the snapshot with its
   release (newest `updated_date=` partition of its works).
 * Agent skill `openalex-snowball` in `inst/skills` (STANDARD P11,
   openalexPro/openalexPro_Ecosystem#7); install it with

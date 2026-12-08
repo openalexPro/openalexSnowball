@@ -156,7 +156,7 @@ A completed search contains:
 
 ```
 snowball/
-├── nodes/                     # partitioned by relation=
+├── nodes/                     # query=<name>/relation=<relation>/
 ├── edges/                     # partitioned by edge_type=
 ├── snowball_meta.parquet      # provenance: mode, vintage, keypapers
 └── _snowball_run.parquet      # parameters, used by resume

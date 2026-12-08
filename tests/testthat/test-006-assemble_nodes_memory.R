@@ -244,8 +244,11 @@ test_that("the written node schema does not depend on the keypaper count", {
   .assemble_nodes(out1, con = con)
   .assemble_nodes(out2, con = con)
 
-  n1 <- arrow::open_dataset(file.path(out1, "nodes")) |> dplyr::collect()
-  n2 <- arrow::open_dataset(file.path(out2, "nodes")) |> dplyr::collect()
+  # The files themselves: no hive keys, and no data column `query` (L5b).
+  n1 <- arrow::open_dataset(file.path(out1, "nodes"), partitioning = NULL) |>
+    dplyr::collect()
+  n2 <- arrow::open_dataset(file.path(out2, "nodes"), partitioning = NULL) |>
+    dplyr::collect()
   expect_equal(sort(names(n1)), sort(names(n2)))
   expect_false("query" %in% names(n1))
   expect_false("query" %in% names(n2))
