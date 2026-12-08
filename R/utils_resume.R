@@ -39,7 +39,9 @@
 
 #' Path of the run manifest
 #' @noRd
-.osb_manifest_path <- function(output) file.path(output, "_snowball_run.parquet")
+.osb_manifest_path <- function(output) {
+  file.path(output, "_snowball_run.parquet")
+}
 
 #' The parameters that define *which* snowball this is
 #'
@@ -48,18 +50,25 @@
 #' limit" is the single most likely reason anyone resumes at all.
 #'
 #' @noRd
-.osb_run_params <- function(identifier, doi, snapshot, limit, endpoint,
-                            max_results, select) {
+.osb_run_params <- function(
+  identifier,
+  doi,
+  snapshot,
+  limit,
+  endpoint,
+  max_results,
+  select
+) {
   seeds <- sort(unique(as.character(c(identifier, doi))))
   data.frame(
-    seed_hash   = rlang::hash(seeds),
-    n_seeds     = length(seeds),
-    mode        = if (is.null(snapshot)) "api" else "snapshot",
-    snapshot    = if (is.null(snapshot)) NA_character_ else as.character(snapshot),
-    limit       = as.character(limit %||% "none"),
-    endpoint    = as.character(endpoint),
+    seed_hash = rlang::hash(seeds),
+    n_seeds = length(seeds),
+    mode = if (is.null(snapshot)) "api" else "snapshot",
+    snapshot = if (is.null(snapshot)) NA_character_ else as.character(snapshot),
+    limit = as.character(limit %||% "none"),
+    endpoint = as.character(endpoint),
     max_results = as.numeric(max_results %||% NA_real_),
-    select      = paste(select %||% character(0), collapse = ","),
+    select = paste(select %||% character(0), collapse = ","),
     pkg_version = as.character(utils::packageVersion("openalexSnowball")),
     stringsAsFactors = FALSE
   )
@@ -93,34 +102,51 @@
 .osb_check_manifest <- function(output, params) {
   path <- .osb_manifest_path(output)
   if (!file.exists(path)) {
-    stop("`", output, "` exists but was not produced by a resumable run ",
-         "(no _snowball_run.parquet).\n",
-         "Delete it, or call with `resume = FALSE` to overwrite it.",
-         call. = FALSE)
+    stop(
+      "`",
+      output,
+      "` exists but was not produced by a resumable run ",
+      "(no _snowball_run.parquet).\n",
+      "Delete it, or call with `resume = FALSE` to overwrite it.",
+      call. = FALSE
+    )
   }
   # mmap = FALSE matters on Windows: arrow memory-maps the file by default,
   # and the mapping stays open long enough that rewriting the manifest a
   # moment later fails with "[Windows error 1224] The requested operation
   # cannot be performed on a file with a user-mapped section open."
   old <- as.data.frame(arrow::read_parquet(path, mmap = FALSE))
-  cmp <- c("seed_hash", "mode", "snapshot", "limit", "endpoint",
-           "max_results", "select")
+  cmp <- c(
+    "seed_hash",
+    "mode",
+    "snapshot",
+    "limit",
+    "endpoint",
+    "max_results",
+    "select"
+  )
   diffs <- character(0)
   for (f in cmp) {
     a <- old[[f]]
     b <- params[[f]]
     same <- (is.na(a) && is.na(b)) || isTRUE(a == b)
     if (!same) {
-      diffs <- c(diffs, sprintf("  %s: was %s, now %s", f,
-                                format(a), format(b)))
+      diffs <- c(
+        diffs,
+        sprintf("  %s: was %s, now %s", f, format(a), format(b))
+      )
     }
   }
   if (length(diffs) > 0L) {
-    stop("Cannot resume: this call does not describe the same snowball as ",
-         "the one in `", output, "`.\n",
-         paste(diffs, collapse = "\n"),
-         "\nResuming would merge two different snowballs into one output.",
-         call. = FALSE)
+    stop(
+      "Cannot resume: this call does not describe the same snowball as ",
+      "the one in `",
+      output,
+      "`.\n",
+      paste(diffs, collapse = "\n"),
+      "\nResuming would merge two different snowballs into one output.",
+      call. = FALSE
+    )
   }
   invisible(TRUE)
 }
@@ -145,15 +171,21 @@
 .osb_rethrow_resumable <- function(output, stage, e) {
   done <- list.files(.osb_done_dir(output))
   msg <- paste0(
-    "Snowball failed during stage '", stage, "'.\n\n",
-    "  Intermediate results are preserved at:\n    ", output, "\n",
+    "Snowball failed during stage '",
+    stage,
+    "'.\n\n",
+    "  Intermediate results are preserved at:\n    ",
+    output,
+    "\n",
     if (length(done)) {
       paste0("  Completed stages: ", paste(sort(done), collapse = ", "), "\n")
     } else {
       ""
     },
     "\n  Resume with:\n",
-    "    pro_snowball(..., output = \"", output, "\", resume = TRUE)\n",
+    "    pro_snowball(..., output = \"",
+    output,
+    "\", resume = TRUE)\n",
     if (.osb_is_temp(output)) {
       paste0(
         "\n  WARNING: that path is under tempdir() and will be DELETED when\n",
@@ -163,7 +195,8 @@
     } else {
       ""
     },
-    "\n  Caused by: ", conditionMessage(e)
+    "\n  Caused by: ",
+    conditionMessage(e)
   )
   stop(msg, call. = FALSE)
 }
@@ -172,9 +205,14 @@
 #'
 #' @noRd
 .osb_clean_intermediates <- function(output) {
-  for (d in c("keypaper_json", "keypaper_parquet",
-              "citing_json", "citing_parquet",
-              "cited_json", "cited_parquet")) {
+  for (d in c(
+    "keypaper_json",
+    "keypaper_parquet",
+    "citing_json",
+    "citing_parquet",
+    "cited_json",
+    "cited_parquet"
+  )) {
     unlink(file.path(output, d), recursive = TRUE)
   }
   invisible(TRUE)

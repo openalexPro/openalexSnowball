@@ -231,16 +231,24 @@ pro_snowball <- function(
 
   output <- normalizePath(output, mustWork = FALSE)
 
-  params <- .osb_run_params(identifier, doi, snapshot, limit = NULL,
-                            endpoint = endpoint, max_results = max_results,
-                            select = select)
+  params <- .osb_run_params(
+    identifier,
+    doi,
+    snapshot,
+    limit = NULL,
+    endpoint = endpoint,
+    max_results = max_results,
+    select = select
+  )
 
   if (isTRUE(resume) && dir.exists(output)) {
     # Refuse to continue a *different* snowball into this directory: the
     # result would be a silent, unrecoverable mixture of two runs.
     .osb_check_manifest(output, params)
     if (.osb_stage_done(output, "edges")) {
-      if (verbose) message("Nothing to do: `", output, "` is already complete.")
+      if (verbose) {
+        message("Nothing to do: `", output, "` is already complete.")
+      }
       return(output)
     }
     if (verbose) message("Resuming in `", output, "`.")
@@ -259,9 +267,12 @@ pro_snowball <- function(
   .osb_write_manifest(output, params)
 
   if (isTRUE(resume) && .osb_is_temp(output)) {
-    warning("`resume = TRUE` with the default `output` under tempdir(): ",
-            "nothing will survive this R session. Pass a persistent ",
-            "`output =` for cross-session resume.", call. = FALSE)
+    warning(
+      "`resume = TRUE` with the default `output` under tempdir(): ",
+      "nothing will survive this R session. Pass a persistent ",
+      "`output =` for cross-session resume.",
+      call. = FALSE
+    )
   }
 
   # Any failure from here on is resumable, and the message must say where
@@ -271,20 +282,20 @@ pro_snowball <- function(
 
   nodes <- withCallingHandlers(
     pro_snowball_get_nodes(
-    identifier = identifier,
-    doi = doi,
-    snapshot = snapshot,
-    max_results = max_results,
-    workers = workers,
-    chunk_limit = chunk_limit,
-    select = select,
-    endpoint = endpoint,
-    duckdb_config = duckdb_config,
-    resume = resume,
-    cleanup = FALSE,
-    prepared = TRUE,
-    output = output,
-    verbose = verbose
+      identifier = identifier,
+      doi = doi,
+      snapshot = snapshot,
+      max_results = max_results,
+      workers = workers,
+      chunk_limit = chunk_limit,
+      select = select,
+      endpoint = endpoint,
+      duckdb_config = duckdb_config,
+      resume = resume,
+      cleanup = FALSE,
+      prepared = TRUE,
+      output = output,
+      verbose = verbose
     ),
     error = function(e) .osb_rethrow_resumable(output, stage, e)
   )

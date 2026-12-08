@@ -12,12 +12,12 @@ oa <- function(x) paste0("https://openalex.org/", x)
 # Tiny closed graph: W1, W2 are keypapers; W3 cites W1; W1 cites W4.
 api_records <- list(
   keypaper = data.frame(id = oa(c("W2", "W1")), title = c("two", "one")),
-  citing   = data.frame(id = oa("W3"), title = "three"),
-  cited    = data.frame(id = oa("W4"), title = "four")
+  citing = data.frame(id = oa("W3"), title = "three"),
+  cited = data.frame(id = oa("W4"), title = "four")
 )
 api_records$keypaper$referenced_works <- list(character(0), oa("W4"))
-api_records$citing$referenced_works   <- list(oa("W1"))
-api_records$cited$referenced_works    <- list(character(0))
+api_records$citing$referenced_works <- list(oa("W1"))
+api_records$cited$referenced_works <- list(character(0))
 
 #' Mock the three openalexPro calls and record their arguments
 #' @return An environment with `query`, `request` and `parquet` lists.
@@ -39,8 +39,14 @@ mock_openalexPro <- function(records = api_records, env = parent.frame()) {
     },
     pro_request_parquet = function(input_json, output, add_columns, ...) {
       calls$parquet[[length(calls$parquet) + 1L]] <-
-        c(list(input_json = input_json, output = output,
-               add_columns = add_columns), list(...))
+        c(
+          list(
+            input_json = input_json,
+            output = output,
+            add_columns = add_columns
+          ),
+          list(...)
+        )
       rec <- records[[add_columns$relation]]
       if (!is.null(rec) && nrow(rec) > 0L) {
         rec$oa_input <- add_columns$oa_input
@@ -60,8 +66,7 @@ mock_openalexPro <- function(records = api_records, env = parent.frame()) {
 test_that("the API path builds a complete snowball from openalexPro output", {
   calls <- mock_openalexPro()
   out <- withr::local_tempdir()
-  res <- pro_snowball(identifier = c("W1", "W2"), output = out,
-                      verbose = FALSE)
+  res <- pro_snowball(identifier = c("W1", "W2"), output = out, verbose = FALSE)
   sb <- read_snowball(res, return_data = TRUE, shorten_ids = TRUE)
 
   expect_setequal(sb$nodes$id, c("W1", "W2", "W3", "W4"))
@@ -83,8 +88,12 @@ test_that("the API path builds a complete snowball from openalexPro output", {
 test_that("the API path queries keypapers, then citing and cited by sorted id", {
   calls <- mock_openalexPro()
   out <- withr::local_tempdir()
-  pro_snowball_get_nodes(identifier = c("W2", "W1"), output = out,
-                         endpoint = "https://oa.internal/", verbose = FALSE)
+  pro_snowball_get_nodes(
+    identifier = c("W2", "W1"),
+    output = out,
+    endpoint = "https://oa.internal/",
+    verbose = FALSE
+  )
 
   expect_length(calls$query, 3L)
   expect_identical(calls$query[[1]]$id, c("W2", "W1"))
@@ -114,8 +123,11 @@ test_that("the API path queries keypapers, then citing and cited by sorted id", 
 test_that("DOIs are handed to pro_query() as doi =, not id =", {
   calls <- mock_openalexPro()
   out <- withr::local_tempdir()
-  pro_snowball_get_nodes(doi = c("10.1/a", "10.1/b"), output = out,
-                         verbose = FALSE)
+  pro_snowball_get_nodes(
+    doi = c("10.1/a", "10.1/b"),
+    output = out,
+    verbose = FALSE
+  )
   expect_identical(calls$query[[1]]$doi, c("10.1/a", "10.1/b"))
   expect_null(calls$query[[1]]$id)
 })
@@ -123,14 +135,22 @@ test_that("DOIs are handed to pro_query() as doi =, not id =", {
 test_that("limit restricts which directions are requested", {
   calls <- mock_openalexPro()
   out <- withr::local_tempdir()
-  pro_snowball_get_nodes(identifier = "W1", limit = "onlyCiting",
-                         output = out, verbose = FALSE)
+  pro_snowball_get_nodes(
+    identifier = "W1",
+    limit = "onlyCiting",
+    output = out,
+    verbose = FALSE
+  )
   expect_identical(names(calls$query[[2]])[1], "cites")
   expect_length(calls$query, 2L)
 
   calls <- mock_openalexPro()
-  pro_snowball_get_nodes(identifier = "W1", limit = "onlyCited",
-                         output = out, verbose = FALSE)
+  pro_snowball_get_nodes(
+    identifier = "W1",
+    limit = "onlyCited",
+    output = out,
+    verbose = FALSE
+  )
   expect_identical(names(calls$query[[2]])[1], "cited_by")
   expect_length(calls$query, 2L)
   nodes <- arrow::open_dataset(file.path(out, "nodes")) |> dplyr::collect()
@@ -141,11 +161,17 @@ test_that("workers > 1 shrinks chunk_limit and says so when verbose", {
   calls <- mock_openalexPro()
   out <- withr::local_tempdir()
   msgs <- testthat::capture_messages(
-    pro_snowball_get_nodes(identifier = c("W1", "W2"), workers = 3L,
-                           output = out, verbose = TRUE)
+    pro_snowball_get_nodes(
+      identifier = c("W1", "W2"),
+      workers = 3L,
+      output = out,
+      verbose = TRUE
+    )
   )
   expect_true(any(grepl(
-    "Using chunk_limit = 10 for 3 workers (1 chunk URLs)", msgs, fixed = TRUE
+    "Using chunk_limit = 10 for 3 workers (1 chunk URLs)",
+    msgs,
+    fixed = TRUE
   )))
   expect_identical(calls$query[[2]]$chunk_limit, 10L)
   expect_identical(calls$request[[2]]$workers, 3L)
@@ -157,8 +183,11 @@ test_that("verbose = TRUE reports each stage of the API path", {
   out <- withr::local_tempdir()
   writeLines("stale", file.path(out, "stale.txt"))
   msgs <- testthat::capture_messages(
-    res <- pro_snowball_get_nodes(identifier = c("W1", "W2"), output = out,
-                                  verbose = TRUE)
+    res <- pro_snowball_get_nodes(
+      identifier = c("W1", "W2"),
+      output = out,
+      verbose = TRUE
+    )
   )
   expect_true(any(grepl("Deleting and recreating", msgs)))
   expect_true(any(grepl("Collecting keypapers", msgs)))
@@ -179,8 +208,11 @@ test_that("keypapers the API no longer returns are a clear error", {
   mock_openalexPro(records = list())
   out <- withr::local_tempdir()
   expect_error(
-    pro_snowball_get_nodes(identifier = c("W1", "W2"), output = out,
-                           verbose = FALSE),
+    pro_snowball_get_nodes(
+      identifier = c("W1", "W2"),
+      output = out,
+      verbose = FALSE
+    ),
     "returned no records for the requested keypaper\\(s\\): W1, W2"
   )
   expect_error(
@@ -196,8 +228,12 @@ test_that("resuming get_nodes with nodes already assembled makes no request", {
   n_before <- length(calls$query)
 
   expect_message(
-    res <- pro_snowball_get_nodes(identifier = "W1", output = out,
-                                  resume = TRUE, verbose = TRUE),
+    res <- pro_snowball_get_nodes(
+      identifier = "W1",
+      output = out,
+      resume = TRUE,
+      verbose = TRUE
+    ),
     "Resuming: nodes/ already assembled"
   )
   expect_identical(length(calls$query), n_before)
@@ -205,12 +241,18 @@ test_that("resuming get_nodes with nodes already assembled makes no request", {
 })
 
 test_that("get_nodes validates limit and the identifier / doi choice", {
-  expect_error(pro_snowball_get_nodes(identifier = "W1", limit = "both"),
-               "`limit` has to be")
+  expect_error(
+    pro_snowball_get_nodes(identifier = "W1", limit = "both"),
+    "`limit` has to be"
+  )
   expect_error(pro_snowball_get_nodes(), "Either `identifier` or `doi`")
-  expect_error(pro_snowball_get_nodes(identifier = "W1", doi = "10.1/a"),
-               "Either `identifier` or `doi`")
+  expect_error(
+    pro_snowball_get_nodes(identifier = "W1", doi = "10.1/a"),
+    "Either `identifier` or `doi`"
+  )
   expect_error(pro_snowball(), "Either `identifier` or `doi`")
-  expect_error(pro_snowball(identifier = "W1", doi = "10.1/a"),
-               "Either `identifier` or `doi`")
+  expect_error(
+    pro_snowball(identifier = "W1", doi = "10.1/a"),
+    "Either `identifier` or `doi`"
+  )
 })

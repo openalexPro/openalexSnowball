@@ -83,11 +83,14 @@ pro_snowball_extract_edges <- function(
   # the Arrow bridge DuckDB cannot push projections into those scans, so a
   # ~51-column node set with nested structs was pulled across it repeatedly.
   # read_parquet gives real projection pushdown and spill-aware joins.
-  DBI::dbExecute(con, sprintf(
-    "CREATE OR REPLACE VIEW nodes AS
+  DBI::dbExecute(
+    con,
+    sprintf(
+      "CREATE OR REPLACE VIEW nodes AS
        SELECT * FROM read_parquet('%s/**/*.parquet', hive_partitioning = true)",
-    nodes
-  ))
+      nodes
+    )
+  )
 
   DBI::dbExecute(con, .osb_id_key_macro)
   sql_text <- system.file("extract_edges.sql", package = "openalexSnowball") |>

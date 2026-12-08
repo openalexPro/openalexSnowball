@@ -85,10 +85,10 @@ test_that("pro_snowball edges have expected shape", {
 snap_snowball <- function(...) {
   sb <- read_snowball(output_dir, return_data = TRUE, shorten_ids = TRUE, ...)
   list(
-    n_nodes   = nrow(sb$nodes),
-    n_edges   = nrow(sb$edges),
+    n_nodes = nrow(sb$nodes),
+    n_edges = nrow(sb$edges),
     node_cols = sort(names(sb$nodes)),
-    edges     = as.data.frame(
+    edges = as.data.frame(
       dplyr::arrange(sb$edges, .data$edge_type, .data$from, .data$to)
     )
   )

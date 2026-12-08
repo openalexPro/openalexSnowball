@@ -87,15 +87,22 @@ snowball_duckdb_config <- function(
     max_temp_directory_size = max_temp_directory_size,
     concurrency = concurrency
   )
-  structure(.osb_validate_duckdb_config(cfg),
-            class = "openalexSnowball_duckdb_config")
+  structure(
+    .osb_validate_duckdb_config(cfg),
+    class = "openalexSnowball_duckdb_config"
+  )
 }
 
 #' Valid configuration field names
 #' @noRd
 .osb_duckdb_fields <- c(
-  "memory_limit", "temp_directory", "threads", "preserve_insertion_order",
-  "partitioned_write_max_open_files", "max_temp_directory_size", "concurrency"
+  "memory_limit",
+  "temp_directory",
+  "threads",
+  "preserve_insertion_order",
+  "partitioned_write_max_open_files",
+  "max_temp_directory_size",
+  "concurrency"
 )
 
 #' Validate a configuration list
@@ -107,14 +114,20 @@ snowball_duckdb_config <- function(
 #' @noRd
 .osb_validate_duckdb_config <- function(cfg) {
   if (!is.list(cfg)) {
-    stop("`duckdb_config` must be a list or a snowball_duckdb_config().",
-         call. = FALSE)
+    stop(
+      "`duckdb_config` must be a list or a snowball_duckdb_config().",
+      call. = FALSE
+    )
   }
   unknown <- setdiff(names(cfg), .osb_duckdb_fields)
   if (length(unknown) > 0L) {
-    stop("Unknown `duckdb_config` field(s): ", paste(unknown, collapse = ", "),
-         ".\nValid fields: ", paste(.osb_duckdb_fields, collapse = ", "),
-         call. = FALSE)
+    stop(
+      "Unknown `duckdb_config` field(s): ",
+      paste(unknown, collapse = ", "),
+      ".\nValid fields: ",
+      paste(.osb_duckdb_fields, collapse = ", "),
+      call. = FALSE
+    )
   }
   if (!is.null(cfg$concurrency)) {
     n <- cfg$concurrency
@@ -154,13 +167,20 @@ snowball_duckdb_config <- function(
 #' @noRd
 .osb_resolve_duckdb_config <- function(config = NULL) {
   out <- .osb_duckdb_defaults()
-  for (src in list(openalexEcosystemCore::eco_get("openalexSnowball", "duckdb_config"), config)) {
-    if (is.null(src)) next
+  for (src in list(
+    openalexEcosystemCore::eco_get("openalexSnowball", "duckdb_config"),
+    config
+  )) {
+    if (is.null(src)) {
+      next
+    }
     src <- .osb_validate_duckdb_config(src)
     # Assign through list() so an explicit NULL overrides rather than deletes:
     # utils::modifyList() would drop the element, collapsing "leave DuckDB's
     # default alone" into "not specified".
-    for (nm in names(src)) out[nm] <- list(src[[nm]])
+    for (nm in names(src)) {
+      out[nm] <- list(src[[nm]])
+    }
   }
   out
 }
@@ -174,7 +194,9 @@ snowball_duckdb_config <- function(
 #' @noRd
 .osb_auto_memory <- function(concurrency = 1L) {
   total <- openalexEcosystemCore::eco_total_ram_bytes()
-  if (!is.finite(total)) return(NULL)
+  if (!is.finite(total)) {
+    return(NULL)
+  }
   bytes <- max(1024^3, total * 0.5 / max(1L, as.integer(concurrency)))
   sprintf("%.0fMB", bytes / 1024^2)
 }
@@ -182,8 +204,12 @@ snowball_duckdb_config <- function(
 #' Derive the thread count for one connection
 #' @noRd
 .osb_auto_threads <- function(concurrency = 1L) {
-  cores <- tryCatch(parallelly::availableCores(), error = function(e) NA_integer_)
-  if (!is.finite(cores)) return(NULL)
+  cores <- tryCatch(parallelly::availableCores(), error = function(e) {
+    NA_integer_
+  })
+  if (!is.finite(cores)) {
+    return(NULL)
+  }
   max(1L, as.integer(floor(cores / max(1L, as.integer(concurrency)))))
 }
 
@@ -208,8 +234,11 @@ snowball_duckdb_config <- function(
   } else {
     root
   }
-  key <- sprintf("%s-%s", Sys.getpid(),
-                 substr(rlang::hash(output %||% "na"), 1L, 8L))
+  key <- sprintf(
+    "%s-%s",
+    Sys.getpid(),
+    substr(rlang::hash(output %||% "na"), 1L, 8L)
+  )
   file.path(base, key, gsub("[^A-Za-z0-9._-]", "_", tag))
 }
 
@@ -223,10 +252,14 @@ snowball_duckdb_config <- function(
 #' @noRd
 .osb_con <- function(cfg, tag = "main", output = NULL) {
   mem <- cfg$memory_limit
-  if (identical(mem, "auto")) mem <- .osb_auto_memory(cfg$concurrency)
+  if (identical(mem, "auto")) {
+    mem <- .osb_auto_memory(cfg$concurrency)
+  }
 
   thr <- cfg$threads
-  if (identical(thr, "auto")) thr <- .osb_auto_threads(cfg$concurrency)
+  if (identical(thr, "auto")) {
+    thr <- .osb_auto_threads(cfg$concurrency)
+  }
 
   temp_dir <- NULL
   if (!is.null(cfg$temp_directory)) {
@@ -241,7 +274,9 @@ snowball_duckdb_config <- function(
     max_temp_directory_size = if (!is.null(cfg$max_temp_directory_size)) {
       as.character(cfg$max_temp_directory_size)
     },
-    partitioned_write_max_open_files = if (!is.null(cfg$partitioned_write_max_open_files)) {
+    partitioned_write_max_open_files = if (
+      !is.null(cfg$partitioned_write_max_open_files)
+    ) {
       as.integer(cfg$partitioned_write_max_open_files)
     }
   )

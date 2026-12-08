@@ -1,10 +1,19 @@
 # DuckDB connection configuration.
 
 local_duckdb_setting <- function(value, env = parent.frame()) {
-  openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = value,
-                                 .save = FALSE)
-  withr::defer(openalexEcosystemCore::eco_set(
-    "openalexSnowball", duckdb_config = NULL, .save = FALSE), envir = env)
+  openalexEcosystemCore::eco_set(
+    "openalexSnowball",
+    duckdb_config = value,
+    .save = FALSE
+  )
+  withr::defer(
+    openalexEcosystemCore::eco_set(
+      "openalexSnowball",
+      duckdb_config = NULL,
+      .save = FALSE
+    ),
+    envir = env
+  )
 }
 
 test_that("defaults are the safe ones", {
@@ -25,10 +34,10 @@ test_that("fields override, not objects", {
   local_duckdb_setting(list(memory_limit = "6GB", concurrency = 3))
   cfg <- .osb_resolve_duckdb_config(list(threads = 2L))
 
-  expect_identical(cfg$memory_limit, "6GB")   # from the setting
-  expect_identical(cfg$threads, 2L)           # from the argument
-  expect_identical(cfg$concurrency, 3)        # from the setting
-  expect_false(cfg$preserve_insertion_order)  # still the package default
+  expect_identical(cfg$memory_limit, "6GB") # from the setting
+  expect_identical(cfg$threads, 2L) # from the argument
+  expect_identical(cfg$concurrency, 3) # from the setting
+  expect_false(cfg$preserve_insertion_order) # still the package default
 })
 
 test_that("an explicit NULL means 'leave DuckDB alone', not 'unspecified'", {
@@ -48,14 +57,19 @@ test_that("an argument beats the setting for the same field", {
 
 test_that("unknown fields error rather than being ignored", {
   expect_error(
-    openalexEcosystemCore::eco_set("openalexSnowball",
-      duckdb_config = list(memory_limits = "4GB"), .save = FALSE),
+    openalexEcosystemCore::eco_set(
+      "openalexSnowball",
+      duckdb_config = list(memory_limits = "4GB"),
+      .save = FALSE
+    ),
     "Invalid value"
   )
   # A typo'd memory_limit that silently did nothing would reproduce the very
   # failure this machinery exists to prevent.
-  expect_error(.osb_resolve_duckdb_config(list(memory_limits = "4GB")),
-               "Unknown `duckdb_config` field")
+  expect_error(
+    .osb_resolve_duckdb_config(list(memory_limits = "4GB")),
+    "Unknown `duckdb_config` field"
+  )
   expect_error(snowball_duckdb_config(concurrency = 0), "concurrency")
   expect_error(.osb_resolve_duckdb_config("4GB"), "must be a list")
 })
@@ -72,20 +86,32 @@ test_that(".osb_con applies the settings it is given", {
   out <- withr::local_tempdir()
   duck <- .osb_con(
     .osb_resolve_duckdb_config(list(
-      memory_limit = "1GB", threads = 2L, preserve_insertion_order = TRUE
+      memory_limit = "1GB",
+      threads = 2L,
+      preserve_insertion_order = TRUE
     )),
-    tag = "nodes", output = out
+    tag = "nodes",
+    output = out
   )
-  on.exit({
-    DBI::dbDisconnect(duck$con, shutdown = TRUE)
-    unlink(duck$temp_dir, recursive = TRUE, force = TRUE)
-  }, add = TRUE)
+  on.exit(
+    {
+      DBI::dbDisconnect(duck$con, shutdown = TRUE)
+      unlink(duck$temp_dir, recursive = TRUE, force = TRUE)
+    },
+    add = TRUE
+  )
 
   get1 <- function(k) {
-    DBI::dbGetQuery(duck$con,
-                    sprintf("SELECT current_setting('%s') AS v", k))$v[[1L]]
+    DBI::dbGetQuery(
+      duck$con,
+      sprintf("SELECT current_setting('%s') AS v", k)
+    )$v[[1L]]
   }
-  expect_equal(openalexEcosystemCore::eco_parse_bytes(get1("memory_limit")), 1e9, tolerance = 0.01)
+  expect_equal(
+    openalexEcosystemCore::eco_parse_bytes(get1("memory_limit")),
+    1e9,
+    tolerance = 0.01
+  )
   expect_equal(as.integer(get1("threads")), 2L)
   expect_true(as.logical(get1("preserve_insertion_order")))
   expect_true(dir.exists(duck$temp_dir))
@@ -101,8 +127,8 @@ test_that("spill directories are private per call and per stage", {
   b <- .osb_temp_dir(cfg$temp_directory, "nodes", "/out/two")
   c1 <- .osb_temp_dir(cfg$temp_directory, "edges", "/out/one")
 
-  expect_false(identical(a, b))   # different outputs
-  expect_false(identical(a, c1))  # different stages
+  expect_false(identical(a, b)) # different outputs
+  expect_false(identical(a, c1)) # different stages
   expect_true(startsWith(a, tempdir()))
 })
 
@@ -117,8 +143,11 @@ test_that("a user-supplied temp_directory is a root, not the final path", {
 })
 
 test_that("memory and thread budgets divide by the declared concurrency", {
-  skip_if(is.na(openalexEcosystemCore::eco_total_ram_bytes()), "could not determine RAM")
-  one  <- openalexEcosystemCore::eco_parse_bytes(.osb_auto_memory(1L))
+  skip_if(
+    is.na(openalexEcosystemCore::eco_total_ram_bytes()),
+    "could not determine RAM"
+  )
+  one <- openalexEcosystemCore::eco_parse_bytes(.osb_auto_memory(1L))
   four <- openalexEcosystemCore::eco_parse_bytes(.osb_auto_memory(4L))
 
   # Dividing by concurrency, but never below the 1 GB floor -- and on a small
@@ -126,7 +155,10 @@ test_that("memory and thread budgets divide by the declared concurrency", {
   # would pass locally and fail there.
   expect_equal(four, max(1024^3, one / 4), tolerance = 0.02)
   expect_gte(one, four)
-  expect_gte(openalexEcosystemCore::eco_parse_bytes(.osb_auto_memory(10000L)), 1024^3)
+  expect_gte(
+    openalexEcosystemCore::eco_parse_bytes(.osb_auto_memory(10000L)),
+    1024^3
+  )
   expect_gte(.osb_auto_threads(1L), .osb_auto_threads(8L))
   expect_gte(.osb_auto_threads(10000L), 1L)
 })
@@ -145,11 +177,17 @@ test_that("keypaper ids come back sorted", {
 
   for (i in 1:2) {
     ids <- if (i == 1) c("W9", "W3", "W7") else c("W1", "W8", "W2")
-    DBI::dbExecute(con, sprintf(
-      "COPY (SELECT * FROM (VALUES ('%s'), ('%s'), ('%s')) t(id))
+    DBI::dbExecute(
+      con,
+      sprintf(
+        "COPY (SELECT * FROM (VALUES ('%s'), ('%s'), ('%s')) t(id))
        TO '%s' (FORMAT PARQUET)",
-      ids[1], ids[2], ids[3], file.path(kp, sprintf("p%d.parquet", i))
-    ))
+        ids[1],
+        ids[2],
+        ids[3],
+        file.path(kp, sprintf("p%d.parquet", i))
+      )
+    )
   }
   got <- .osb_keypaper_ids(con, kp)
   expect_identical(got, sort(got))
@@ -159,7 +197,10 @@ test_that("keypaper ids come back sorted", {
 test_that("pro_snowball validates duckdb_config before doing any work", {
   # A typo'd field must fail immediately, not after hours of fetching.
   expect_error(
-    pro_snowball(identifier = "W123", duckdb_config = list(memory_limits = "4GB")),
+    pro_snowball(
+      identifier = "W123",
+      duckdb_config = list(memory_limits = "4GB")
+    ),
     "Unknown `duckdb_config` field"
   )
 })
@@ -172,16 +213,22 @@ test_that(".osb_con applies the optional spill-cap and open-file settings", {
       partitioned_write_max_open_files = 7L,
       temp_directory = NULL
     )),
-    tag = "edges", output = out
+    tag = "edges",
+    output = out
   )
   on.exit(DBI::dbDisconnect(duck$con, shutdown = TRUE), add = TRUE)
 
   get1 <- function(k) {
-    DBI::dbGetQuery(duck$con,
-                    sprintf("SELECT current_setting('%s') AS v", k))$v[[1L]]
+    DBI::dbGetQuery(
+      duck$con,
+      sprintf("SELECT current_setting('%s') AS v", k)
+    )$v[[1L]]
   }
-  expect_equal(openalexEcosystemCore::eco_parse_bytes(get1("max_temp_directory_size")), 2 * 1024^3,
-               tolerance = 0.01)
+  expect_equal(
+    openalexEcosystemCore::eco_parse_bytes(get1("max_temp_directory_size")),
+    2 * 1024^3,
+    tolerance = 0.01
+  )
   expect_equal(as.integer(get1("partitioned_write_max_open_files")), 7L)
   # temp_directory = NULL leaves DuckDB's default and creates no spill dir
   expect_null(duck$temp_dir)
@@ -189,19 +236,25 @@ test_that(".osb_con applies the optional spill-cap and open-file settings", {
 
 test_that("auto budgets emit no SET when RAM or cores are unknown", {
   # Falling back to DuckDB's own default beats guessing a number.
-  local_mocked_bindings(eco_total_ram_bytes = function() NA_real_,
-                        .package = "openalexEcosystemCore")
+  local_mocked_bindings(
+    eco_total_ram_bytes = function() NA_real_,
+    .package = "openalexEcosystemCore"
+  )
   expect_null(.osb_auto_memory(1L))
 
-  local_mocked_bindings(availableCores = function(...) stop("no cores"),
-                        .package = "parallelly")
+  local_mocked_bindings(
+    availableCores = function(...) stop("no cores"),
+    .package = "parallelly"
+  )
   expect_null(.osb_auto_threads(1L))
 
   # and .osb_con() then leaves both settings at DuckDB's values
   bare <- DBI::dbConnect(openalexEcosystemCore::eco_duckdb())
   on.exit(DBI::dbDisconnect(bare, shutdown = TRUE), add = TRUE)
   default_threads <- DBI::dbGetQuery(
-    bare, "SELECT current_setting('threads') AS v")$v[[1L]]
+    bare,
+    "SELECT current_setting('threads') AS v"
+  )$v[[1L]]
 
   duck <- .osb_con(.osb_resolve_duckdb_config(list(temp_directory = NULL)))
   on.exit(DBI::dbDisconnect(duck$con, shutdown = TRUE), add = TRUE)
@@ -210,4 +263,3 @@ test_that("auto budgets emit no SET when RAM or cores are unknown", {
     default_threads
   )
 })
-

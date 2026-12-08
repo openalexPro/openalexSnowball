@@ -7,8 +7,10 @@
 # `devtools::test()` / `test_local()` the test environment does not see
 # globalenv, so the default would define `make_tiny_corpus()` somewhere the
 # tests cannot reach -- `test_dir()` happens to work, which is what hid it.
-source(system.file("testdata/make_tiny_corpus.R", package = "openalexSnapshot"),
-       local = TRUE)
+source(
+  system.file("testdata/make_tiny_corpus.R", package = "openalexSnapshot"),
+  local = TRUE
+)
 
 #' Build a closed test corpus with all three indexes
 #'
@@ -21,8 +23,11 @@ source(system.file("testdata/make_tiny_corpus.R", package = "openalexSnapshot"),
 make_snapshot_fixture <- function(env = parent.frame()) {
   tmp <- withr::local_tempdir(.local_envir = env)
   corpus <- make_tiny_corpus(tmp)
-  openalexSnapshot::build_corpus_index(corpus = corpus, backend = "r",
-                                       verbose = FALSE)
+  openalexSnapshot::build_corpus_index(
+    corpus = corpus,
+    backend = "r",
+    verbose = FALSE
+  )
   openalexSnapshot::build_doi_index(corpus = corpus, verbose = FALSE)
   openalexSnapshot::build_citation_index(corpus = corpus, verbose = FALSE)
   list(root = file.path(tmp, "parquet"), ids = tiny_ids())

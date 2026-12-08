@@ -9,7 +9,9 @@ vcr::vcr_configure_log(file = file.path(vcr_dir, "vcr.log"))
 # OPENALEXSNOWBALL_RECORD_CASSETTES=true re-records every cassette ("all").
 # Re-record oa_snowball and pro_snowball together, so the openalexR
 # reference and pro_snowball() see the same data.
-vcr_record_mode <- if (nzchar(Sys.getenv("OPENALEXSNOWBALL_RECORD_CASSETTES"))) {
+vcr_record_mode <- if (
+  nzchar(Sys.getenv("OPENALEXSNOWBALL_RECORD_CASSETTES"))
+) {
   "all"
 } else {
   "none"

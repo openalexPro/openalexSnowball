@@ -29,7 +29,8 @@ old_assemble_sql <- function(sources_sql, nodes_dir) {
         ) = 1
       ) TO '%s'
         (FORMAT PARQUET, COMPRESSION SNAPPY, APPEND, PARTITION_BY 'relation')",
-    sources_sql, nodes_dir
+    sources_sql,
+    nodes_dir
   )
 }
 
@@ -53,8 +54,10 @@ make_wide_fixture <- function(dir, n_rows = 1000000L, n_ids = 50000L) {
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
   con <- DBI::dbConnect(openalexEcosystemCore::eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-  DBI::dbExecute(con, sprintf(
-    "COPY (
+  DBI::dbExecute(
+    con,
+    sprintf(
+      "COPY (
        SELECT 'https://openalex.org/W' || (i %% %d)          AS id,
               'citing'                                        AS relation,
               'FALSE'                                         AS oa_input,
@@ -63,14 +66,19 @@ make_wide_fixture <- function(dir, n_rows = 1000000L, n_ids = 50000L) {
               ['https://openalex.org/W' || j FOR j IN range(5)] AS referenced_works
        FROM range(%d) t(i)
      ) TO '%s' (FORMAT PARQUET, COMPRESSION SNAPPY)",
-    n_ids, n_rows, file.path(d, "data_0.parquet")
-  ))
+      n_ids,
+      n_rows,
+      file.path(d, "data_0.parquet")
+    )
+  )
   dir
 }
 
 sources_of <- function(output) {
-  paste(sprintf("'%s'",
-    file.path(output, "citing_parquet", "**", "*.parquet")), collapse = ", ")
+  paste(
+    sprintf("'%s'", file.path(output, "citing_parquet", "**", "*.parquet")),
+    collapse = ", "
+  )
 }
 
 test_that("the old windowed statement OOMs where the new one streams", {
@@ -90,9 +98,13 @@ test_that("the old windowed statement OOMs where the new one streams", {
   DBI::dbExecute(con, "SET preserve_insertion_order = false")
 
   expect_error(
-    DBI::dbExecute(con, old_assemble_sql(
-      sources_of(out), file.path(out, "nodes_old")
-    )),
+    DBI::dbExecute(
+      con,
+      old_assemble_sql(
+        sources_of(out),
+        file.path(out, "nodes_old")
+      )
+    ),
     regexp = "Out of Memory"
   )
   # The production failure happened *with* spilling available (28.7 GiB limit,
@@ -124,8 +136,10 @@ test_that("the assembly plan contains no window operator", {
                   filename = true, file_row_number = true)",
     sources_of(out)
   )
-  DBI::dbExecute(con, sprintf(
-    "CREATE OR REPLACE TEMP TABLE snowball_node_winners AS
+  DBI::dbExecute(
+    con,
+    sprintf(
+      "CREATE OR REPLACE TEMP TABLE snowball_node_winners AS
      SELECT id, is_keypaper, is_citing, is_cited,
             win.f AS win_file, win.r AS win_row
      FROM (
@@ -138,19 +152,25 @@ test_that("the assembly plan contains no window operator", {
                                    WHEN 'citing'   THEN 2 ELSE 3 END,
                 f := filename, r := file_row_number)) AS win
        FROM %s GROUP BY id
-     )", read_all
-  ))
+     )",
+      read_all
+    )
+  )
 
   plan <- paste(
-    DBI::dbGetQuery(con, sprintf(
-      "EXPLAIN SELECT n.* EXCLUDE (relation, filename, file_row_number),
+    DBI::dbGetQuery(
+      con,
+      sprintf(
+        "EXPLAIN SELECT n.* EXCLUDE (relation, filename, file_row_number),
                       w.is_keypaper, w.is_citing, w.is_cited
                FROM %s n
                JOIN (SELECT win_file, win_row, is_keypaper, is_citing, is_cited
                      FROM snowball_node_winners WHERE is_citing) w
                  ON n.filename = w.win_file AND n.file_row_number = w.win_row
-               WHERE n.relation = 'citing'", read_all
-    ))[[2L]],
+               WHERE n.relation = 'citing'",
+        read_all
+      )
+    )[[2L]],
     collapse = "\n"
   )
   expect_false(grepl("WINDOW", plan, ignore.case = TRUE))

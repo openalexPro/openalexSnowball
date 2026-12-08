@@ -90,9 +90,14 @@ pro_snowball_get_nodes <- function(
   dir.create(output, recursive = TRUE, showWarnings = FALSE)
 
   # Nothing to do if a previous run already assembled the nodes.
-  if (isTRUE(resume) && .osb_stage_done(output, "nodes") &&
-      dir.exists(file.path(output, "nodes"))) {
-    if (verbose) message("Resuming: nodes/ already assembled.")
+  if (
+    isTRUE(resume) &&
+      .osb_stage_done(output, "nodes") &&
+      dir.exists(file.path(output, "nodes"))
+  ) {
+    if (verbose) {
+      message("Resuming: nodes/ already assembled.")
+    }
     return(normalizePath(file.path(output, "nodes")))
   }
 
@@ -117,7 +122,9 @@ pro_snowball_get_nodes <- function(
   # Gather nodes: from the snapshot when one is given, else from the API ----
 
   if (is.null(snapshot)) {
-    if (verbose) message("Collecting keypapers...")
+    if (verbose) {
+      message("Collecting keypapers...")
+    }
 
     # pro_query() chunks the `openalex` id filter exactly as it chunks
     # cites/cited_by, so a large keypaper set becomes many URLs. They used to
@@ -126,14 +133,23 @@ pro_snowball_get_nodes <- function(
     # chunk size from `workers` for the same reason .nodes_from_api() does.
     kp_chunk <- .chunk_limit_for(
       length(if (!is.null(identifier)) identifier else doi),
-      workers, chunk_limit
+      workers,
+      chunk_limit
     )
     qu <- if (!is.null(identifier)) {
-      openalexPro::pro_query(id = identifier, entity = "works",
-                             endpoint = endpoint, chunk_limit = kp_chunk)
+      openalexPro::pro_query(
+        id = identifier,
+        entity = "works",
+        endpoint = endpoint,
+        chunk_limit = kp_chunk
+      )
     } else {
-      openalexPro::pro_query(doi = doi, entity = "works",
-                             endpoint = endpoint, chunk_limit = kp_chunk)
+      openalexPro::pro_query(
+        doi = doi,
+        entity = "works",
+        endpoint = endpoint,
+        chunk_limit = kp_chunk
+      )
     }
     openalexPro::pro_request(
       query_url = qu,
@@ -156,38 +172,64 @@ pro_snowball_get_nodes <- function(
     # Without this check the next statement fails with a bare DuckDB glob
     # error naming a temp path, which says nothing about the cause.
     kp_dir <- file.path(output, "keypaper_parquet")
-    if (!dir.exists(kp_dir) ||
-        length(list.files(kp_dir, pattern = "\\.parquet$", recursive = TRUE)) == 0L) {
-      stop("The OpenAlex API returned no records for the requested keypaper(s): ",
-           paste(utils::head(if (!is.null(identifier)) identifier else doi, 5L),
-                 collapse = ", "),
-           ".\nThey may have been merged or withdrawn since. Check them at ",
-           "https://api.openalex.org/works?filter=openalex:<id>",
-           call. = FALSE)
+    if (
+      !dir.exists(kp_dir) ||
+        length(list.files(kp_dir, pattern = "\\.parquet$", recursive = TRUE)) ==
+          0L
+    ) {
+      stop(
+        "The OpenAlex API returned no records for the requested keypaper(s): ",
+        paste(
+          utils::head(if (!is.null(identifier)) identifier else doi, 5L),
+          collapse = ", "
+        ),
+        ".\nThey may have been merged or withdrawn since. Check them at ",
+        "https://api.openalex.org/works?filter=openalex:<id>",
+        call. = FALSE
+      )
     }
 
     keypaper_ids <- .osb_keypaper_ids(con, kp_dir)
 
-    .nodes_from_api(keypaper_ids, output, limit, verbose, workers = workers,
-                    chunk_limit = chunk_limit, endpoint = endpoint,
-                    resume = resume)
+    .nodes_from_api(
+      keypaper_ids,
+      output,
+      limit,
+      verbose,
+      workers = workers,
+      chunk_limit = chunk_limit,
+      endpoint = endpoint,
+      resume = resume
+    )
   } else {
-    if (verbose) message("Resolving keypapers against the snapshot ...")
+    if (verbose) {
+      message("Resolving keypapers against the snapshot ...")
+    }
     keypaper_ids <- .keypaper_ids_snapshot(identifier, doi, snapshot, verbose)
     if (length(keypaper_ids) == 0L) {
-      stop("No keypapers could be resolved against the snapshot.", call. = FALSE)
+      stop(
+        "No keypapers could be resolved against the snapshot.",
+        call. = FALSE
+      )
     }
-    .nodes_from_snapshot(keypaper_ids, snapshot, output, limit, verbose,
-                         max_results = max_results, workers = workers,
-                         select = select)
+    .nodes_from_snapshot(
+      keypaper_ids,
+      snapshot,
+      output,
+      limit,
+      verbose,
+      max_results = max_results,
+      workers = workers,
+      select = select
+    )
   }
 
   .write_snowball_meta(
     output,
-    mode      = if (is.null(snapshot)) "api" else "snapshot",
-    snapshot  = snapshot,
+    mode = if (is.null(snapshot)) "api" else "snapshot",
+    snapshot = snapshot,
     keypapers = keypaper_ids,
-    limit     = limit
+    limit = limit
   )
 
   # Combine individual parquet files to nodes parquet ----------------------
@@ -201,7 +243,9 @@ pro_snowball_get_nodes <- function(
   # `cleanup = FALSE` when called from pro_snowball(), which defers this
   # until after edge extraction: these directories are what a resume needs,
   # and removing them here meant an edges-stage crash destroyed them.
-  if (isTRUE(cleanup)) .osb_clean_intermediates(output)
+  if (isTRUE(cleanup)) {
+    .osb_clean_intermediates(output)
+  }
 
   # Return path to nodes ------------------------------------------------
 
