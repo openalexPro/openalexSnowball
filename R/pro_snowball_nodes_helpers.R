@@ -582,9 +582,12 @@
       con,
       sprintf(
         "COPY (
-         SELECT n.* EXCLUDE (relation, filename, file_row_number)
-                    REPLACE (CAST(oa_input AS BOOLEAN) AS oa_input%s),
-                w.is_keypaper, w.is_citing, w.is_cited
+         SELECT n.* EXCLUDE (relation, filename, file_row_number, oa_input)
+                    REPLACE (%s),
+                CAST(n.oa_input AS BOOLEAN) AS snowball_oa_input,
+                w.is_keypaper AS snowball_is_keypaper,
+                w.is_citing   AS snowball_is_citing,
+                w.is_cited    AS snowball_is_cited
          FROM %s n
          JOIN (
            SELECT win_file, win_row, is_keypaper, is_citing, is_cited
@@ -595,7 +598,7 @@
           AND n.file_row_number = w.win_row
          WHERE n.relation = '%s'
        ) TO '%s' (FORMAT PARQUET, COMPRESSION SNAPPY)",
-        replace_refs,
+        sub("^, ", "", replace_refs),
         read_all,
         winner_cond[[rel]],
         rel,

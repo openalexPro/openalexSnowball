@@ -15,7 +15,7 @@
 #'   The output construct is identical -- `nodes/` and `edges/` partitioned the
 #'   same way, readable by [read_snowball()] -- but the **node columns differ**,
 #'   because snapshot records are not API records. Snapshot nodes carry
-#'   whatever the works corpus holds plus `oa_input` and `relation`; there is no
+#'   whatever the works corpus holds plus `snowball_oa_input` and `relation`; there is no
 #'   `page` column, which is an API pagination artefact. Results are also frozen
 #'   at the snapshot's vintage rather than live.
 #' @param max_results Snapshot mode only: refuse to expand a keypaper with more
@@ -157,8 +157,8 @@
 #' pro_snowball(identifier = unlist(groups), snapshot = snap, ...)
 #' ```
 #'
-#' The caveat is that pooling produces **one** snowball. `oa_input`,
-#' `relation`, `is_keypaper` / `is_citing` / `is_cited` and `edge_type` are all
+#' The caveat is that pooling produces **one** snowball. `snowball_oa_input`,
+#' `relation`, `snowball_is_keypaper` / `snowball_is_citing` / `snowball_is_cited` and `edge_type` are all
 #' defined relative to the keypaper set of that call, so a pooled run cannot
 #' tell you which of your original groups a given node came from. If you need
 #' the groups kept apart, pool anyway and re-derive membership afterwards by
@@ -176,9 +176,9 @@
 #' `keypaper` and `citing` -- so the roles are recorded as three independent
 #' flags:
 #'
-#' * `is_keypaper` -- the work is one of the supplied keypapers.
-#' * `is_citing` -- the work cites at least one keypaper.
-#' * `is_cited` -- the work is cited by at least one keypaper.
+#' * `snowball_is_keypaper` -- the work is one of the supplied keypapers.
+#' * `snowball_is_citing` -- the work cites at least one keypaper.
+#' * `snowball_is_cited` -- the work is cited by at least one keypaper.
 #'
 #' Any combination can be `TRUE`, and at least one always is. The flags
 #' describe a work's role *in this snowball*, not a property of the work.
@@ -186,8 +186,8 @@
 #' ```r
 #' sb <- read_snowball(out, return_data = TRUE)
 #'
-#' subset(sb$nodes, is_citing & is_cited)   # works in both directions
-#' subset(sb$nodes, !is_keypaper)           # the snowballed neighbourhood
+#' subset(sb$nodes, snowball_is_citing & snowball_is_cited)   # works in both directions
+#' subset(sb$nodes, !snowball_is_keypaper)           # the snowballed neighbourhood
 #' ```
 #'
 #' `relation` is kept alongside them and is the hive partition key of

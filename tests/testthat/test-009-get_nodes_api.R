@@ -70,10 +70,10 @@ test_that("the API path builds a complete snowball from openalexPro output", {
   sb <- read_snowball(res, return_data = TRUE, shorten_ids = TRUE)
 
   expect_setequal(sb$nodes$id, c("W1", "W2", "W3", "W4"))
-  expect_setequal(sb$nodes$id[sb$nodes$is_keypaper], c("W1", "W2"))
-  expect_identical(sb$nodes$id[sb$nodes$is_citing], "W3")
-  expect_identical(sb$nodes$id[sb$nodes$is_cited], "W4")
-  expect_type(sb$nodes$oa_input, "logical")
+  expect_setequal(sb$nodes$id[sb$nodes$snowball_is_keypaper], c("W1", "W2"))
+  expect_identical(sb$nodes$id[sb$nodes$snowball_is_citing], "W3")
+  expect_identical(sb$nodes$id[sb$nodes$snowball_is_cited], "W4")
+  expect_type(sb$nodes$snowball_oa_input, "logical")
 
   edges <- sb$edges[order(sb$edges$from), c("from", "to", "edge_type")]
   expect_identical(edges$from, c("W1", "W3"))
@@ -154,7 +154,7 @@ test_that("limit restricts which directions are requested", {
   expect_identical(names(calls$query[[2]])[1], "cited_by")
   expect_length(calls$query, 2L)
   nodes <- arrow::open_dataset(file.path(out, "nodes")) |> dplyr::collect()
-  expect_false(any(nodes$is_citing))
+  expect_false(any(nodes$snowball_is_citing))
 })
 
 test_that("workers > 1 shrinks chunk_limit and says so when verbose", {

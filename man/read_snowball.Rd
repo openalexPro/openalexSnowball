@@ -62,29 +62,29 @@ both cite one keypaper and be cited by another. Because \code{id} is a key, thos
 roles cannot each get their own row, so they are three independent flags on
 the single row:
 \itemize{
-\item \code{is_keypaper} -- the work is one of the supplied keypapers.
-\item \code{is_citing} -- the work cites at least one keypaper.
-\item \code{is_cited} -- the work is cited by at least one keypaper.
+\item \code{snowball_is_keypaper} -- the work is one of the supplied keypapers.
+\item \code{snowball_is_citing} -- the work cites at least one keypaper.
+\item \code{snowball_is_cited} -- the work is cited by at least one keypaper.
 }
 
 Any combination can be \code{TRUE}, and at least one always is. Filter on these:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{sb <- read_snowball(path, return_data = TRUE)
 
-subset(sb$nodes, is_citing)              # everything citing a keypaper
-subset(sb$nodes, is_citing & is_cited)   # works in both directions
-subset(sb$nodes, !is_keypaper)           # the snowballed neighbourhood
+subset(sb$nodes, snowball_is_citing)              # everything citing a keypaper
+subset(sb$nodes, snowball_is_citing & snowball_is_cited)   # works in both directions
+subset(sb$nodes, !snowball_is_keypaper)           # the snowballed neighbourhood
 }\if{html}{\out{</div>}}
 
 \code{relation} is also present and is the hive partition key of \verb{nodes/}, but it
 records only the \strong{highest-precedence} role (\code{keypaper} > \code{citing} >
 \code{cited}). A work that is both citing and cited reports
 \code{relation = "citing"}, so \code{relation == "cited"} does \strong{not} find every
-cited work -- \code{is_cited} does. Use \code{relation} for partition pruning and the
+cited work -- \code{snowball_is_cited} does. Use \code{relation} for partition pruning and the
 booleans for filtering.
 
 The flags describe a work's role \emph{in this snowball}, not a property of the
-work: the same paper can be \code{is_cited} in one snowball and \code{is_citing} in
+work: the same paper can be \code{snowball_is_cited} in one snowball and \code{snowball_is_citing} in
 another.
 }
 

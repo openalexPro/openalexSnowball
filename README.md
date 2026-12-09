@@ -60,9 +60,9 @@ both — the roles are three independent flags:
 
 | column | meaning |
 |---|---|
-| `is_keypaper` | one of the supplied keypapers |
-| `is_citing` | cites at least one keypaper |
-| `is_cited` | is cited by at least one keypaper |
+| `snowball_is_keypaper` | one of the supplied keypapers |
+| `snowball_is_citing` | cites at least one keypaper |
+| `snowball_is_cited` | is cited by at least one keypaper |
 
 Any combination can be `TRUE`. `relation` is also present and is the hive
 partition key, but it records only the highest-precedence role

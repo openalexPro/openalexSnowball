@@ -182,7 +182,9 @@ test_that("a relation whose works were all promoted writes no partition", {
   )
   n <- arrow::open_dataset(file.path(out, "nodes")) |> dplyr::collect()
   expect_identical(nrow(n), 1L)
-  expect_true(n$is_keypaper && n$is_cited && !n$is_citing)
+  expect_true(
+    n$snowball_is_keypaper && n$snowball_is_cited && !n$snowball_is_citing
+  )
 })
 
 test_that("the osb_id_key() SQL macro matches eco_id_key()", {
@@ -243,8 +245,8 @@ test_that("URL and bare ids of one work link, and are written bare", {
   )
 
   expect_setequal(sb$nodes$id, c("W1", "W2", "W3"))
-  expect_true(sb$nodes$is_keypaper[sb$nodes$id == "W1"])
-  expect_true(sb$nodes$is_citing[sb$nodes$id == "W1"])
+  expect_true(sb$nodes$snowball_is_keypaper[sb$nodes$id == "W1"])
+  expect_true(sb$nodes$snowball_is_citing[sb$nodes$id == "W1"])
   e <- as.data.frame(sb$edges)[, c("from", "to", "edge_type")]
   e <- e[order(e$from, e$to), ]
   expect_identical(e$from, c("W1", "W1", "W3"))
@@ -254,6 +256,34 @@ test_that("URL and bare ids of one work link, and are written bare", {
     unlist(sb$nodes$referenced_works[sb$nodes$id == "W1"]),
     c("W2", "W9")
   )
+  expect_true(all(
+    c(
+      "snowball_oa_input",
+      "snowball_is_keypaper",
+      "snowball_is_citing",
+      "snowball_is_cited"
+    ) %in%
+      names(sb$nodes)
+  ))
+  expect_false(any(c("oa_input", "is_keypaper") %in% names(sb$nodes)))
+
+  # A snowball written before 0.16 (flags without the prefix) reads the same.
+  for (f in list.files(
+    file.path(out, "nodes"),
+    "\\.parquet$",
+    recursive = TRUE,
+    full.names = TRUE
+  )) {
+    x <- as.data.frame(arrow::read_parquet(f))
+    names(x) <- sub("^snowball_", "", names(x))
+    arrow::write_parquet(x, f)
+  }
+  old <- read_snowball(out, return_data = TRUE)
+  expect_identical(
+    old$nodes$snowball_is_keypaper,
+    sb$nodes$snowball_is_keypaper
+  )
+  expect_identical(old$nodes$id, sb$nodes$id)
 })
 
 test_that("a nodes/ that cannot be moved into place is an error", {

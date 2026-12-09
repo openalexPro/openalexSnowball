@@ -64,9 +64,9 @@ test_that("read_snowball() reads the offline construct unmodified", {
   expect_equal(sort(names(sb$edges)), c("edge_type", "from", "to"))
   expect_gt(nrow(sb$nodes), 0L)
 
-  # oa_input is BOOLEAN after assembly, TRUE for exactly the keypapers
-  expect_type(sb$nodes$oa_input, "logical")
-  expect_setequal(sb$nodes$id[sb$nodes$oa_input], f$ids[c(1, 4)])
+  # snowball_oa_input is BOOLEAN after assembly, TRUE for exactly the keypapers
+  expect_type(sb$nodes$snowball_oa_input, "logical")
+  expect_setequal(sb$nodes$id[sb$nodes$snowball_oa_input], f$ids[c(1, 4)])
 
   # every edge_type filter combination works
   for (et in list("core", "extended", "outside", c("core", "extended"))) {
@@ -132,7 +132,7 @@ test_that("snapshot nodes use the snapshot-native schema", {
   # deliberately absent rather than faked. Documented in ?pro_snowball.
   expect_false("page" %in% names(sb$nodes))
   expect_true(all(
-    c("id", "oa_input", "relation", "referenced_works") %in%
+    c("id", "snowball_oa_input", "relation", "referenced_works") %in%
       names(sb$nodes)
   ))
 })
@@ -154,7 +154,7 @@ test_that("keypapers may be given as DOIs, with or without a resolver", {
     verbose = FALSE
   )
   sb <- read_snowball(res, return_data = TRUE, shorten_ids = TRUE)
-  expect_setequal(sb$nodes$id[sb$nodes$oa_input], f$ids[c(1, 4)])
+  expect_setequal(sb$nodes$id[sb$nodes$snowball_oa_input], f$ids[c(1, 4)])
 })
 
 test_that("a keypaper absent from the snapshot warns rather than vanishing", {
@@ -318,7 +318,7 @@ test_that("select= projects node columns and always keeps the structural ones", 
 
   # and the construct is still complete
   expect_gt(nrow(sb$edges), 0L)
-  expect_setequal(sb$nodes$id[sb$nodes$oa_input], f$ids[c(1, 4)])
+  expect_setequal(sb$nodes$id[sb$nodes$snowball_oa_input], f$ids[c(1, 4)])
 })
 
 
@@ -379,7 +379,7 @@ test_that("pro_snowball() rejects a bad workers value before doing any work", {
 test_that("nodes are deduplicated, with keypaper winning over citing over cited", {
   # Two independent duplication sources, one fix:
   #   * across relations (both paths) -- a keypaper that also cites another
-  #     keypaper appeared twice, with contradictory oa_input;
+  #     keypaper appeared twice, with contradictory snowball_oa_input;
   #   * within a relation (API path) -- pro_query() chunks cites/cited_by at 50
   #     ids, and a work citing keypapers in two chunks was written twice.
   # openalexR::oa_snowball() resolves this with nodes[!duplicated(nodes$id), ]
@@ -400,9 +400,9 @@ test_that("nodes are deduplicated, with keypaper winning over citing over cited"
 
   expect_equal(nrow(n), dplyr::n_distinct(n$id)) # id is a key
 
-  # keypapers keep oa_input = TRUE and are not demoted by another relation
+  # keypapers keep snowball_oa_input = TRUE and are not demoted by another relation
   kp <- f$ids[c(1, 4)] # bare ids (standard 0.2, I1)
-  expect_setequal(n$id[n$oa_input], kp)
+  expect_setequal(n$id[n$snowball_oa_input], kp)
   expect_true(all(n$relation[n$id %in% kp] == "keypaper"))
 
   # exactly one row per keypaper, not one per relation it appears in
@@ -447,7 +447,7 @@ test_that("deduplicating nodes leaves the edge set unchanged", {
   expect_true(all(e$from %in% n$id))
 })
 
-test_that("is_keypaper / is_citing / is_cited record every role a work holds", {
+test_that("snowball_is_keypaper / snowball_is_citing / snowball_is_cited record every role a work holds", {
   # `relation` keeps only the precedence winner and is lossy by construction.
   # The booleans are aggregated over all of a work's rows before the collapse,
   # so a work that is both citing and cited says so.
@@ -462,19 +462,28 @@ test_that("is_keypaper / is_citing / is_cited record every role a work holds", {
   )
   n <- read_snowball(res, return_data = TRUE)$nodes
 
-  expect_true(all(c("is_keypaper", "is_citing", "is_cited") %in% names(n)))
-  for (col in c("is_keypaper", "is_citing", "is_cited")) {
+  expect_true(all(
+    c("snowball_is_keypaper", "snowball_is_citing", "snowball_is_cited") %in%
+      names(n)
+  ))
+  for (col in c(
+    "snowball_is_keypaper",
+    "snowball_is_citing",
+    "snowball_is_cited"
+  )) {
     expect_type(n[[col]], "logical")
     expect_false(anyNA(n[[col]]))
   }
 
   # every row holds at least one role, or it would not be in the set
-  expect_true(all(n$is_keypaper | n$is_citing | n$is_cited))
+  expect_true(all(
+    n$snowball_is_keypaper | n$snowball_is_citing | n$snowball_is_cited
+  ))
 
-  # the keypapers are flagged, and oa_input agrees with is_keypaper
+  # the keypapers are flagged, and snowball_oa_input agrees with snowball_is_keypaper
   kp <- f$ids[c(1, 4)] # bare ids (standard 0.2, I1)
-  expect_setequal(n$id[n$is_keypaper], kp)
-  expect_equal(n$oa_input, n$is_keypaper)
+  expect_setequal(n$id[n$snowball_is_keypaper], kp)
+  expect_equal(n$snowball_oa_input, n$snowball_is_keypaper)
 
   # `relation` never contradicts the booleans: whatever it says, that role is
   # flagged TRUE
@@ -483,9 +492,9 @@ test_that("is_keypaper / is_citing / is_cited record every role a work holds", {
       switch(rel, keypaper = kp_, citing = ci, cited = ce)
     },
     n$relation,
-    n$is_keypaper,
-    n$is_citing,
-    n$is_cited
+    n$snowball_is_keypaper,
+    n$snowball_is_citing,
+    n$snowball_is_cited
   )))
 })
 
@@ -502,14 +511,16 @@ test_that("a work holding two roles keeps both booleans but one relation", {
   )
   n <- read_snowball(res, return_data = TRUE)$nodes
 
-  multi <- n[(n$is_keypaper + n$is_citing + n$is_cited) > 1, ]
+  multi <- n[
+    (n$snowball_is_keypaper + n$snowball_is_citing + n$snowball_is_cited) > 1,
+  ]
   expect_gt(nrow(multi), 0L) # the fixture does produce one
   # still exactly one row each, and precedence held
   expect_equal(nrow(n), dplyr::n_distinct(n$id))
-  expect_true(all(multi$relation[multi$is_keypaper] == "keypaper"))
+  expect_true(all(multi$relation[multi$snowball_is_keypaper] == "keypaper"))
 })
 
-test_that("edge classification uses is_keypaper, not the lossy relation", {
+test_that("edge classification uses snowball_is_keypaper, not the lossy relation", {
   f <- make_snapshot_fixture()
   out <- withr::local_tempdir()
   unlink(out, recursive = TRUE)
@@ -521,7 +532,7 @@ test_that("edge classification uses is_keypaper, not the lossy relation", {
   )
   sb <- read_snowball(res, return_data = TRUE)
 
-  kp <- sb$nodes$id[sb$nodes$is_keypaper]
+  kp <- sb$nodes$id[sb$nodes$snowball_is_keypaper]
   core <- sb$edges[sb$edges$edge_type == "core", ]
   expect_gt(nrow(core), 0L)
   # every core edge touches a keypaper, by definition
@@ -579,7 +590,10 @@ test_that("snapshot mode ignores endpoint and makes no request", {
   )
   nodes <- read_snowball(res, return_data = TRUE)$nodes
   expect_gt(nrow(nodes), 0L)
-  expect_true(all(c("is_keypaper", "is_citing", "is_cited") %in% names(nodes)))
+  expect_true(all(
+    c("snowball_is_keypaper", "snowball_is_citing", "snowball_is_cited") %in%
+      names(nodes)
+  ))
 })
 
 test_that("concurrent snapshot snowballs do not corrupt each other", {

@@ -197,8 +197,8 @@ test_that("duplicates within one relation collapse to one row", {
   n <- arrow::open_dataset(file.path(out, "nodes")) |> dplyr::collect()
   expect_equal(nrow(n), 500L)
   expect_equal(dplyr::n_distinct(n$id), 500L)
-  expect_true(all(n$is_citing))
-  expect_false(any(n$is_keypaper))
+  expect_true(all(n$snowball_is_citing))
+  expect_false(any(n$snowball_is_keypaper))
 })
 
 test_that("assembly is idempotent and does not append into an existing nodes/", {

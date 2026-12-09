@@ -37,7 +37,7 @@ results_pro <- read_snowball(
 
 # Diffs used in the correctness tests
 nodes_diff <- dplyr::anti_join(
-  results_pro$nodes |> dplyr::select(id, oa_input),
+  results_pro$nodes |> dplyr::select(id, oa_input = snowball_oa_input),
   results_openalexR$nodes |> dplyr::select(id, oa_input),
   by = dplyr::join_by(id, oa_input)
 )
@@ -115,7 +115,7 @@ test_that("read_snowball with edge_type = 'outside'", {
 test_that("pro_snowball nodes content (id / oa_input / relation)", {
   expect_snapshot(
     results_pro$nodes |>
-      dplyr::select(id, oa_input, relation) |>
+      dplyr::select(id, oa_input = snowball_oa_input, relation) |>
       dplyr::arrange(oa_input, relation) |>
       dplyr::collect() |>
       print(n = Inf)

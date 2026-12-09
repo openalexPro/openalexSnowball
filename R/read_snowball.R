@@ -40,29 +40,29 @@
 #' roles cannot each get their own row, so they are three independent flags on
 #' the single row:
 #'
-#' * `is_keypaper` -- the work is one of the supplied keypapers.
-#' * `is_citing` -- the work cites at least one keypaper.
-#' * `is_cited` -- the work is cited by at least one keypaper.
+#' * `snowball_is_keypaper` -- the work is one of the supplied keypapers.
+#' * `snowball_is_citing` -- the work cites at least one keypaper.
+#' * `snowball_is_cited` -- the work is cited by at least one keypaper.
 #'
 #' Any combination can be `TRUE`, and at least one always is. Filter on these:
 #'
 #' ```r
 #' sb <- read_snowball(path, return_data = TRUE)
 #'
-#' subset(sb$nodes, is_citing)              # everything citing a keypaper
-#' subset(sb$nodes, is_citing & is_cited)   # works in both directions
-#' subset(sb$nodes, !is_keypaper)           # the snowballed neighbourhood
+#' subset(sb$nodes, snowball_is_citing)              # everything citing a keypaper
+#' subset(sb$nodes, snowball_is_citing & snowball_is_cited)   # works in both directions
+#' subset(sb$nodes, !snowball_is_keypaper)           # the snowballed neighbourhood
 #' ```
 #'
 #' `relation` is also present and is the hive partition key of `nodes/`, but it
 #' records only the **highest-precedence** role (`keypaper` > `citing` >
 #' `cited`). A work that is both citing and cited reports
 #' `relation = "citing"`, so `relation == "cited"` does **not** find every
-#' cited work -- `is_cited` does. Use `relation` for partition pruning and the
+#' cited work -- `snowball_is_cited` does. Use `relation` for partition pruning and the
 #' booleans for filtering.
 #'
 #' The flags describe a work's role *in this snowball*, not a property of the
-#' work: the same paper can be `is_cited` in one snowball and `is_citing` in
+#' work: the same paper can be `snowball_is_cited` in one snowball and `snowball_is_citing` in
 #' another.
 #'
 #' @md
@@ -93,9 +93,15 @@ read_snowball <- function(
   nodes <- openalexPro::read_corpus(
     corpus = file.path(snowball, "nodes"),
     return_data = FALSE
-  ) |>
+  )
+  # Snowballs written before 0.16 have the flags without the writer prefix.
+  old <- .osb_unprefixed[.osb_unprefixed %in% names(nodes)]
+  if (length(old)) {
+    nodes <- dplyr::rename(nodes, dplyr::all_of(old))
+  }
+  nodes <- nodes |>
     dplyr::arrange(
-      dplyr::desc(oa_input),
+      dplyr::desc(snowball_oa_input),
       id
     )
 
@@ -164,4 +170,12 @@ read_snowball <- function(
   return(result)
 }
 
-utils::globalVariables(c(".env", "from", "id", "oa_input", "to"))
+utils::globalVariables(c(".env", "from", "id", "snowball_oa_input", "to"))
+
+# Node columns of snowballs written before 0.16: new name = old name (S5).
+.osb_unprefixed <- c(
+  snowball_oa_input = "oa_input",
+  snowball_is_keypaper = "is_keypaper",
+  snowball_is_citing = "is_citing",
+  snowball_is_cited = "is_cited"
+)

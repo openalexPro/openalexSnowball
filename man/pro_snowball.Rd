@@ -40,7 +40,7 @@ Snapshot mode requires the indexes built by
 The output construct is identical -- \verb{nodes/} and \verb{edges/} partitioned the
 same way, readable by \code{\link[=read_snowball]{read_snowball()}} -- but the \strong{node columns differ},
 because snapshot records are not API records. Snapshot nodes carry
-whatever the works corpus holds plus \code{oa_input} and \code{relation}; there is no
+whatever the works corpus holds plus \code{snowball_oa_input} and \code{relation}; there is no
 \code{page} column, which is an API pagination artefact. Results are also frozen
 at the snapshot's vintage rather than live.}
 
@@ -199,8 +199,8 @@ for (grp in groups) pro_snowball(identifier = grp, snapshot = snap, ...)
 pro_snowball(identifier = unlist(groups), snapshot = snap, ...)
 }\if{html}{\out{</div>}}
 
-The caveat is that pooling produces \strong{one} snowball. \code{oa_input},
-\code{relation}, \code{is_keypaper} / \code{is_citing} / \code{is_cited} and \code{edge_type} are all
+The caveat is that pooling produces \strong{one} snowball. \code{snowball_oa_input},
+\code{relation}, \code{snowball_is_keypaper} / \code{snowball_is_citing} / \code{snowball_is_cited} and \code{edge_type} are all
 defined relative to the keypaper set of that call, so a pooled run cannot
 tell you which of your original groups a given node came from. If you need
 the groups kept apart, pool anyway and re-derive membership afterwards by
@@ -220,9 +220,9 @@ role in the same snowball -- a keypaper that cites another keypaper is both
 \code{keypaper} and \code{citing} -- so the roles are recorded as three independent
 flags:
 \itemize{
-\item \code{is_keypaper} -- the work is one of the supplied keypapers.
-\item \code{is_citing} -- the work cites at least one keypaper.
-\item \code{is_cited} -- the work is cited by at least one keypaper.
+\item \code{snowball_is_keypaper} -- the work is one of the supplied keypapers.
+\item \code{snowball_is_citing} -- the work cites at least one keypaper.
+\item \code{snowball_is_cited} -- the work is cited by at least one keypaper.
 }
 
 Any combination can be \code{TRUE}, and at least one always is. The flags
@@ -230,8 +230,8 @@ describe a work's role \emph{in this snowball}, not a property of the work.
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{sb <- read_snowball(out, return_data = TRUE)
 
-subset(sb$nodes, is_citing & is_cited)   # works in both directions
-subset(sb$nodes, !is_keypaper)           # the snowballed neighbourhood
+subset(sb$nodes, snowball_is_citing & snowball_is_cited)   # works in both directions
+subset(sb$nodes, !snowball_is_keypaper)           # the snowballed neighbourhood
 }\if{html}{\out{</div>}}
 
 \code{relation} is kept alongside them and is the hive partition key of

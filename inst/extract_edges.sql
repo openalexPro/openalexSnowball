@@ -8,9 +8,9 @@
 CREATE OR REPLACE VIEW keypaper AS
 SELECT *
 FROM nodes
-WHERE is_keypaper;   -- not relation = 'keypaper': `relation` is the
-                     -- precedence winner and would silently break if
-                     -- that ordering ever changed; is_keypaper cannot.
+WHERE snowball_is_keypaper;   -- not relation = 'keypaper': `relation` is the
+                              -- precedence winner and would silently break if
+                              -- that ordering ever changed; the flag cannot.
 --
 -- all edges, even outgoing ones
 --

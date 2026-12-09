@@ -1,6 +1,6 @@
 ---
 name: openalex-snowball
-description: Run citation snowball searches with openalexSnowball — from seed papers (keypapers, as OpenAlex IDs or DOIs) find the works citing them and the works they cite, written to disk as Parquet nodes and edges with pro_snowball() and read back with read_snowball(), via the OpenAlex API or offline from a local OpenAlex snapshot. Use when the user wants forward or backward citation chasing, a citation network around key papers, to filter nodes by is_keypaper / is_citing / is_cited, to choose core, extended or outside edges, to resume an interrupted snowball, or to tune workers, select= or the DuckDB memory settings for large snowballs.
+description: Run citation snowball searches with openalexSnowball — from seed papers (keypapers, as OpenAlex IDs or DOIs) find the works citing them and the works they cite, written to disk as Parquet nodes and edges with pro_snowball() and read back with read_snowball(), via the OpenAlex API or offline from a local OpenAlex snapshot. Use when the user wants forward or backward citation chasing, a citation network around key papers, to filter nodes by snowball_is_keypaper / snowball_is_citing / snowball_is_cited, to choose core, extended or outside edges, to resume an interrupted snowball, or to tune workers, select= or the DuckDB memory settings for large snowballs.
 ---
 
 # openalexSnowball: citation snowball searches
@@ -24,8 +24,8 @@ out <- pro_snowball(
 sb <- read_snowball(out, return_data = TRUE)      # list(nodes, edges)
 sb$nodes
 sb$edges
-subset(sb$nodes, !is_keypaper)                    # the snowballed neighbourhood
-subset(sb$nodes, is_citing & is_cited)            # works in both directions
+subset(sb$nodes, !snowball_is_keypaper)                    # the snowballed neighbourhood
+subset(sb$nodes, snowball_is_citing & snowball_is_cited)            # works in both directions
 ```
 
 - Give **either** `identifier` (OpenAlex IDs) **or** `doi`, not both.
@@ -52,7 +52,7 @@ return_data = FALSE, shorten_ids = FALSE, meta = FALSE)`
 ## Node roles
 
 `id` is a key: each work appears once. Roles are three independent flags,
-`is_keypaper`, `is_citing` (cites a keypaper), `is_cited` (cited by a keypaper);
+`snowball_is_keypaper`, `snowball_is_citing` (cites a keypaper), `snowball_is_cited` (cited by a keypaper);
 any combination can be `TRUE`. `relation` is the partition key below `query=<name>/` (`name`, default `"snowball"`) and
 holds only the highest-precedence role (`keypaper` > `citing` > `cited`), so
 `relation == "cited"` misses works that are also citing. Filter on the flags.
@@ -76,7 +76,7 @@ pro_snowball(
   run, and `abstract` alone is very large.
 - `max_results` (snapshot only, default `100000L`) refuses to expand a keypaper
   with more citing works than this.
-- Snapshot nodes carry the corpus columns plus `oa_input` and `relation`; there is
+- Snapshot nodes carry the corpus columns plus `snowball_oa_input` and `relation`; there is
   no `page` column, so node columns differ from API mode.
 - **Pass all keypapers in one call**, not a loop: cost grows much slower than the
   number of keypapers. To keep groups apart, join the edges back to each group's
@@ -126,7 +126,7 @@ snowball/
 
 - Default `output` is temporary: no resume across sessions, results lost on exit.
 - Do not loop `pro_snowball()` over keypaper groups in snapshot mode; pool them.
-- `relation` is lossy; use `is_keypaper` / `is_citing` / `is_cited`.
+- `relation` is lossy; use `snowball_is_keypaper` / `snowball_is_citing` / `snowball_is_cited`.
 - A heavily cited keypaper can bring in hundreds of thousands of citing works;
   check its citation count first, or use `max_results` offline.
 

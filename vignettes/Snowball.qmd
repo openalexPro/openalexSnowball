@@ -85,22 +85,22 @@ snowball$edges
 hold more than one role — a keypaper that cites another keypaper is both —
 so the roles are three independent flags:
 
-- `is_keypaper` — one of the supplied keypapers
-- `is_citing` — cites at least one keypaper
-- `is_cited` — is cited by at least one keypaper
+- `snowball_is_keypaper` — one of the supplied keypapers
+- `snowball_is_citing` — cites at least one keypaper
+- `snowball_is_cited` — is cited by at least one keypaper
 
 Any combination can be `TRUE`, and at least one always is.
 
 ```{r}
 #| label: roles
 
-subset(snowball$nodes, is_citing & is_cited)   # works in both directions
-subset(snowball$nodes, !is_keypaper)           # the snowballed neighbourhood
+subset(snowball$nodes, snowball_is_citing & snowball_is_cited)   # works in both directions
+subset(snowball$nodes, !snowball_is_keypaper)           # the snowballed neighbourhood
 ```
 
 `relation` is also present and is the hive partition key, but it records only
 the highest-precedence role (`keypaper` > `citing` > `cited`). So
-`relation == "cited"` does **not** find every cited work — `is_cited` does.
+`relation == "cited"` does **not** find every cited work — `snowball_is_cited` does.
 Filter on the booleans; use `relation` for partition pruning.
 
 # Offline: searching a local snapshot

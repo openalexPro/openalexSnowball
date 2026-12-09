@@ -1,5 +1,10 @@
 # openalexSnowball (development version)
 
+* **Breaking:** the node columns that are not in the OpenAlex schema carry the
+  writer prefix (STANDARD S5): `snowball_oa_input`, `snowball_is_keypaper`,
+  `snowball_is_citing` and `snowball_is_cited` (were `oa_input`, `is_keypaper`,
+  `is_citing`, `is_cited`). `read_snowball()` renames them in snowballs written
+  before, so those read the same.
 * **Breaking:** `nodes/` follows STANDARD L2 and Q1: the nodes are in
   `nodes/query=<name>/relation=<relation>/`, with a `_query.json` in
   `query=<name>/` recording the run (keypapers, API endpoint or snapshot, `limit`,

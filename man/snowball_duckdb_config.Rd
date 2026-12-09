@@ -31,7 +31,7 @@ DuckDB's \code{.tmp}, which concurrent callers share -- not recommended.}
 
 \item{preserve_insertion_order}{Defaults to \code{FALSE}. Row order on disk is
 not part of this package's contract -- \code{\link[=read_snowball]{read_snowball()}} sorts nodes by
-\verb{(desc(oa_input), id)} and edges by \verb{(from, to)} -- and preserving it
+\verb{(desc(snowball_oa_input), id)} and edges by \verb{(from, to)} -- and preserving it
 makes the partitioned writes buffer.}
 
 \item{partitioned_write_max_open_files}{\code{NULL} (default) leaves DuckDB's

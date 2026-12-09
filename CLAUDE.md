@@ -62,7 +62,7 @@ OpenAlex ids are written **bare** (`W2741809807`): `id`, `referenced_works`, `re
 
 ### Node roles
 
-`id` is a key in `nodes/` — one row per work, whichever backend produced it. Because a work can hold more than one role at once, the roles are three independent booleans: **`is_keypaper`**, **`is_citing`**, **`is_cited`**. Any combination can be `TRUE`.
+`id` is a key in `nodes/` — one row per work, whichever backend produced it. Because a work can hold more than one role at once, the roles are three independent booleans: **`snowball_is_keypaper`**, **`snowball_is_citing`**, **`snowball_is_cited`**. Any combination can be `TRUE`.
 
 `relation` is kept as the hive partition key but records only the **highest-precedence** role (`keypaper` > `citing` > `cited`), so it is lossy: `relation == "cited"` does *not* find every cited work. Filter on the booleans; use `relation` for partition pruning.
 

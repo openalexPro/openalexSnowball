@@ -33,7 +33,7 @@
 #'   `concurrency`; `NULL` leaves DuckDB's default.
 #' @param preserve_insertion_order Defaults to `FALSE`. Row order on disk is
 #'   not part of this package's contract -- [read_snowball()] sorts nodes by
-#'   `(desc(oa_input), id)` and edges by `(from, to)` -- and preserving it
+#'   `(desc(snowball_oa_input), id)` and edges by `(from, to)` -- and preserving it
 #'   makes the partitioned writes buffer.
 #' @param partitioned_write_max_open_files `NULL` (default) leaves DuckDB's
 #'   100. Do not raise it here: `nodes/` and `edges/` have three partitions
