@@ -274,7 +274,8 @@ test_that("URL and bare ids of one work link, and are written bare", {
     recursive = TRUE,
     full.names = TRUE
   )) {
-    x <- as.data.frame(arrow::read_parquet(f))
+    # mmap = FALSE: Windows refuses to overwrite a memory-mapped file
+    x <- as.data.frame(arrow::read_parquet(f, mmap = FALSE))
     names(x) <- sub("^snowball_", "", names(x))
     arrow::write_parquet(x, f)
   }
