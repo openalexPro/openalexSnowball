@@ -63,8 +63,10 @@ devtools::document()
 
 2.  **[`pro_snowball_get_nodes()`](https://openalexpro.github.io/openalexSnowball/reference/pro_snowball_get_nodes.md)**
     — Phase 1: collects the keypapers and their citing/cited works, and
-    assembles `output/nodes/`, partitioned by `relation` (`keypaper`,
-    `citing`, `cited`). Two backends:
+    assembles `output/nodes/`, partitioned by `query=<name>/` (STANDARD
+    L2, `name` default `"snowball"`, with a `_query.json`) and below it
+    by `relation` (`keypaper`, `citing`, `cited`), with a
+    `_dataset.json` (`.write_nodes_dataset_json()`). Two backends:
 
     - **API** (default):
       [`openalexPro::pro_query()`](https://openalexpro.github.io/openalexPro/reference/pro_query.html)
@@ -88,12 +90,32 @@ devtools::document()
     — Builds the DuckDB settings used by the two connections the
     pipeline opens. See *DuckDB configuration* below.
 
+### IDs (standard 0.2, I1)
+
+OpenAlex ids are written **bare** (`W2741809807`): `id`,
+`referenced_works`, `related_works` of `nodes/` and `from`/`to` of
+`edges/`. Every id comparison (pass 1 de-duplication, the edge joins in
+`extract_edges.sql`, snapshot keypaper matching) uses the ID key: the
+DuckDB macro `osb_id_key()` (created on the connection by
+`.assemble_nodes()` and
+[`pro_snowball_extract_edges()`](https://openalexpro.github.io/openalexSnowball/reference/pro_snowball_extract_edges.md))
+which does what
+[`openalexEcosystemCore::eco_id_key()`](https://rdrr.io/pkg/openalexEcosystemCore/man/eco_id_key.html)
+does in R (used for the R-side comparisons; keep the two in step), so
+URL ids from standard 0.1 sources still link. DuckDB connections come
+from
+[`openalexEcosystemCore::eco_duckdb()`](https://rdrr.io/pkg/openalexEcosystemCore/man/eco_duckdb.html)
+/ `eco_con()`; `.osb_con()` keeps only the “auto” sizing and the spill
+path. `read_snowball(shorten_ids =)` only matters for snowballs written
+before 0.2.
+
 ### Node roles
 
 `id` is a key in `nodes/` — one row per work, whichever backend produced
 it. Because a work can hold more than one role at once, the roles are
-three independent booleans: **`is_keypaper`**, **`is_citing`**,
-**`is_cited`**. Any combination can be `TRUE`.
+three independent booleans: **`snowball_is_keypaper`**,
+**`snowball_is_citing`**, **`snowball_is_cited`**. Any combination can
+be `TRUE`.
 
 `relation` is kept as the hive partition key but records only the
 **highest-precedence** role (`keypaper` \> `citing` \> `cited`), so it
@@ -153,7 +175,7 @@ half of physical RAM divided by a declared `concurrency`:
 
 ``` r
 
-options(openalexSnowball.duckdb_config = list(concurrency = 4))
+openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))
 ```
 
 Settings resolve **per field** (argument \> option \> package default),

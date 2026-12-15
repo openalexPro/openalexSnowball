@@ -9,7 +9,7 @@ containing nodes and edges, which can be either Arrow Datasets or tibbles."></he
 
     <a class="navbar-brand me-2" href="../index.html">openalexSnowball</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.16.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,7 @@ containing nodes and edges, which can be either Arrow Datasets or tibbles."></he
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Read snowball from Parquet Dataset</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/v0.15.6/R/read_snowball.R" class="external-link"><code>R/read_snowball.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/main/R/read_snowball.R" class="external-link"><code>R/read_snowball.R</code></a></small>
       <div class="d-none name"><code>read_snowball.Rd</code></div>
     </div>
 
@@ -81,8 +81,10 @@ shou,d be returned.</p></dd>
 
 
 <dt id="arg-shorten-ids">shorten_ids<a class="anchor" aria-label="anchor" href="#arg-shorten-ids"></a></dt>
-<dd><p>If <code>TRUE</code> the ids will be shortened, i.e. the part
-<code>https://openalex.org/</code> will be removed</p></dd>
+<dd><p>Kept for compatibility. Snowballs written since
+ecosystem standard 0.2 already carry bare ids (<code>W2741809807</code>), so this
+changes nothing for them. For an older snowball with URL ids
+(<code>https://openalex.org/W2741809807</code>), <code>TRUE</code> returns them bare.</p></dd>
 
 
 <dt id="arg-meta">meta<a class="anchor" aria-label="anchor" href="#arg-meta"></a></dt>
@@ -110,23 +112,23 @@ role columns described below.</p>
 cites another keypaper is both a keypaper and a citing work, and a work can
 both cite one keypaper and be cited by another. Because <code>id</code> is a key, those
 roles cannot each get their own row, so they are three independent flags on
-the single row:</p><ul><li><p><code>is_keypaper</code> – the work is one of the supplied keypapers.</p></li>
-<li><p><code>is_citing</code> – the work cites at least one keypaper.</p></li>
-<li><p><code>is_cited</code> – the work is cited by at least one keypaper.</p></li>
+the single row:</p><ul><li><p><code>snowball_is_keypaper</code> – the work is one of the supplied keypapers.</p></li>
+<li><p><code>snowball_is_citing</code> – the work cites at least one keypaper.</p></li>
+<li><p><code>snowball_is_cited</code> – the work is cited by at least one keypaper.</p></li>
 </ul><p>Any combination can be <code>TRUE</code>, and at least one always is. Filter on these:</p>
 <p></p><div class="sourceCode r"><pre><code><span><span class="va">sb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_snowball.html">read_snowball</a></span><span class="op">(</span><span class="va">path</span>, return_data <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">nodes</span>, <span class="va">is_citing</span><span class="op">)</span>              <span class="co"># everything citing a keypaper</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">nodes</span>, <span class="va">is_citing</span> <span class="op">&amp;</span> <span class="va">is_cited</span><span class="op">)</span>   <span class="co"># works in both directions</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">nodes</span>, <span class="op">!</span><span class="va">is_keypaper</span><span class="op">)</span>           <span class="co"># the snowballed neighbourhood</span></span></code></pre><p></p></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">nodes</span>, <span class="va">snowball_is_citing</span><span class="op">)</span>              <span class="co"># everything citing a keypaper</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">nodes</span>, <span class="va">snowball_is_citing</span> <span class="op">&amp;</span> <span class="va">snowball_is_cited</span><span class="op">)</span>   <span class="co"># works in both directions</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">nodes</span>, <span class="op">!</span><span class="va">snowball_is_keypaper</span><span class="op">)</span>           <span class="co"># the snowballed neighbourhood</span></span></code></pre><p></p></div>
 <p><code>relation</code> is also present and is the hive partition key of <code>nodes/</code>, but it
 records only the <strong>highest-precedence</strong> role (<code>keypaper</code> &gt; <code>citing</code> &gt;
 <code>cited</code>). A work that is both citing and cited reports
 <code>relation = "citing"</code>, so <code>relation == "cited"</code> does <strong>not</strong> find every
-cited work – <code>is_cited</code> does. Use <code>relation</code> for partition pruning and the
+cited work – <code>snowball_is_cited</code> does. Use <code>relation</code> for partition pruning and the
 booleans for filtering.</p>
 <p>The flags describe a work's role <em>in this snowball</em>, not a property of the
-work: the same paper can be <code>is_cited</code> in one snowball and <code>is_citing</code> in
+work: the same paper can be <code>snowball_is_cited</code> in one snowball and <code>snowball_is_citing</code> in
 another.</p>
     </div>
 

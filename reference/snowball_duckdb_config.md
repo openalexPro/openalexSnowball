@@ -9,7 +9,7 @@ opens DuckDB twice – once to assemble `nodes/`, once to extract
 ``` r
 snowball_duckdb_config(
   memory_limit = "auto",
-  temp_directory = "auto",
+  temp_dir = "auto",
   threads = "auto",
   preserve_insertion_order = FALSE,
   partitioned_write_max_open_files = NULL,
@@ -26,14 +26,15 @@ snowball_duckdb_config(
   physical RAM and `concurrency`; `NULL` leaves DuckDB's own default of
   ~80% of RAM; anything else is passed through (e.g. `"8GB"`).
 
-- temp_directory:
+- temp_dir:
 
-  Root for DuckDB's spill files. `"auto"` (the default) uses a private
-  directory under [`tempdir()`](https://rdrr.io/r/base/tempfile.html). A
-  path you supply is treated as a **root**: a
-  `<pid>-<output hash>/<stage>` leaf is always appended, so setting one
-  path for a whole worker pool stays safe. `NULL` leaves DuckDB's
-  `.tmp`, which concurrent callers share – not recommended.
+  Root for DuckDB's spill files (the configuration field
+  `temp_directory`). `"auto"` (the default) uses a private directory
+  under [`tempdir()`](https://rdrr.io/r/base/tempfile.html). A path you
+  supply is treated as a **root**: a `<pid>-<output hash>/<stage>` leaf
+  is always appended, so setting one path for a whole worker pool stays
+  safe. `NULL` leaves DuckDB's `.tmp`, which concurrent callers share –
+  not recommended.
 
 - threads:
 
@@ -45,8 +46,8 @@ snowball_duckdb_config(
   Defaults to `FALSE`. Row order on disk is not part of this package's
   contract –
   [`read_snowball()`](https://openalexpro.github.io/openalexSnowball/reference/read_snowball.md)
-  sorts nodes by `(desc(oa_input), id)` and edges by `(from, to)` – and
-  preserving it makes the partitioned writes buffer.
+  sorts nodes by `(desc(snowball_oa_input), id)` and edges by
+  `(from, to)` – and preserving it makes the partitioned writes buffer.
 
 - partitioned_write_max_open_files:
 
@@ -68,7 +69,8 @@ snowball_duckdb_config(
   and thread budgets. There is no portable way to detect sibling R
   processes, so this is declared rather than discovered – set it once
   for a worker pool:
-  `options(openalexSnowball.duckdb_config = list(concurrency = 4))`.
+  `openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))`
+  (saved across sessions; add `.save = FALSE` for this session only).
 
 ## Value
 
@@ -77,10 +79,10 @@ A list of class `openalexSnowball_duckdb_config`.
 ## Details
 
 Settings resolve **per field**, not per object: an explicit argument
-field beats the same field of
-`getOption("openalexSnowball.duckdb_config")`, which beats the package
-default. So setting one field in the option does not silently discard
-the safe defaults for the others, and passing
+field beats the same field of the setting
+`openalexEcosystemCore::eco_get("openalexSnowball", "duckdb_config")`,
+which beats the package default. So setting one field in the setting
+does not silently discard the safe defaults for the others, and passing
 `duckdb_config = list(threads = 2)` at a call site does not discard a
 session-wide memory budget.
 

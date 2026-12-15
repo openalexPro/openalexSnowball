@@ -9,7 +9,7 @@ tibble/data frame."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">openalexSnowball</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.16.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,7 @@ tibble/data frame."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>A function to perform a snowball search and convert the result to a tibble/data frame.</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/v0.15.6/R/pro_snowball.R" class="external-link"><code>R/pro_snowball.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/main/R/pro_snowball.R" class="external-link"><code>R/pro_snowball.R</code></a></small>
       <div class="d-none name"><code>pro_snowball.Rd</code></div>
     </div>
 
@@ -59,7 +59,8 @@ tibble/data frame.</p>
 <span>  resume <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  keep_intermediates <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".snowball"</span><span class="op">)</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  name <span class="op">=</span> <span class="st">"snowball"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -87,7 +88,7 @@ OpenAlex API; when <code>NULL</code> (the default) behaviour is unchanged.</p>
 <p>The output construct is identical – <code>nodes/</code> and <code>edges/</code> partitioned the
 same way, readable by <code><a href="read_snowball.html">read_snowball()</a></code> – but the <strong>node columns differ</strong>,
 because snapshot records are not API records. Snapshot nodes carry
-whatever the works corpus holds plus <code>oa_input</code> and <code>relation</code>; there is no
+whatever the works corpus holds plus <code>snowball_oa_input</code> and <code>relation</code>; there is no
 <code>page</code> column, which is an API pagination artefact. Results are also frozen
 at the snapshot's vintage rather than live.</p></dd>
 
@@ -159,14 +160,15 @@ is made.</p></dd>
 <dt id="arg-duckdb-config">duckdb_config<a class="anchor" aria-label="anchor" href="#arg-duckdb-config"></a></dt>
 <dd><p>DuckDB settings for the two connections this function
 opens. <code>NULL</code> (the default) uses <code><a href="snowball_duckdb_config.html">snowball_duckdb_config()</a></code>'s defaults,
-optionally overridden field-by-field by
-<code>getOption("openalexSnowball.duckdb_config")</code>.</p>
+optionally overridden field-by-field by the openalexEcosystemCore
+setting <code>duckdb_config</code> of openalexSnowball.</p>
 <p>The defaults matter at scale. DuckDB's own are a <code>memory_limit</code> of ~80%
 of system RAM <strong>per instance</strong> and a spill directory relative to the
 working directory – both wrong when several <code>pro_snowball()</code> calls run
 from a worker pool. Declare how many you run at once and the budget is
 divided accordingly:</p>
-<p></p><div class="sourceCode r"><pre><code><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>openalexSnowball.duckdb_config <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>concurrency <span class="op">=</span> <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span></code></pre><p></p></div></dd>
+<p></p><div class="sourceCode r"><pre><code><span><span class="fu">openalexEcosystemCore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_set.html" class="external-link">eco_set</a></span><span class="op">(</span><span class="st">"openalexSnowball"</span>, duckdb_config <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>concurrency <span class="op">=</span> <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span></code></pre><p></p></div>
+<p>This is saved across sessions; add <code>.save = FALSE</code> for this session only.</p></dd>
 
 
 <dt id="arg-resume">resume<a class="anchor" aria-label="anchor" href="#arg-resume"></a></dt>
@@ -198,6 +200,13 @@ directories instead of deleting them once <code>edges/</code> is written. Defaul
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Logical indicating whether to show a verbose information.
 Defaults to <code>FALSE</code></p></dd>
+
+
+<dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
+<dd><p>Name of the snowball: the nodes are written to the partition
+<code>nodes/query=&lt;name&gt;/relation=&lt;relation&gt;/</code> (STANDARD L2), with a
+<code>_query.json</code> recording the run (Q1). A valid folder name; default
+<code>"snowball"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -232,8 +241,8 @@ cost 200 times over largely the same files:</p>
 <span></span>
 <span><span class="co"># prefer -- one scattered read, one deduplicated result</span></span>
 <span><span class="fu"><a href="../reference/pro_snowball.html">pro_snowball</a></span><span class="op">(</span>identifier <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">groups</span><span class="op">)</span>, snapshot <span class="op">=</span> <span class="va">snap</span>, <span class="va">...</span><span class="op">)</span></span></code></pre><p></p></div>
-<p>The caveat is that pooling produces <strong>one</strong> snowball. <code>oa_input</code>,
-<code>relation</code>, <code>is_keypaper</code> / <code>is_citing</code> / <code>is_cited</code> and <code>edge_type</code> are all
+<p>The caveat is that pooling produces <strong>one</strong> snowball. <code>snowball_oa_input</code>,
+<code>relation</code>, <code>snowball_is_keypaper</code> / <code>snowball_is_citing</code> / <code>snowball_is_cited</code> and <code>edge_type</code> are all
 defined relative to the keypaper set of that call, so a pooled run cannot
 tell you which of your original groups a given node came from. If you need
 the groups kept apart, pool anyway and re-derive membership afterwards by
@@ -251,15 +260,15 @@ roughly linearly in keypapers; see <code>workers</code> and <code>chunk_limit</c
 whichever backend produced it. A work can nonetheless hold more than one
 role in the same snowball – a keypaper that cites another keypaper is both
 <code>keypaper</code> and <code>citing</code> – so the roles are recorded as three independent
-flags:</p><ul><li><p><code>is_keypaper</code> – the work is one of the supplied keypapers.</p></li>
-<li><p><code>is_citing</code> – the work cites at least one keypaper.</p></li>
-<li><p><code>is_cited</code> – the work is cited by at least one keypaper.</p></li>
+flags:</p><ul><li><p><code>snowball_is_keypaper</code> – the work is one of the supplied keypapers.</p></li>
+<li><p><code>snowball_is_citing</code> – the work cites at least one keypaper.</p></li>
+<li><p><code>snowball_is_cited</code> – the work is cited by at least one keypaper.</p></li>
 </ul><p>Any combination can be <code>TRUE</code>, and at least one always is. The flags
 describe a work's role <em>in this snowball</em>, not a property of the work.</p>
 <p></p><div class="sourceCode r"><pre><code><span><span class="va">sb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_snowball.html">read_snowball</a></span><span class="op">(</span><span class="va">out</span>, return_data <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">nodes</span>, <span class="va">is_citing</span> <span class="op">&amp;</span> <span class="va">is_cited</span><span class="op">)</span>   <span class="co"># works in both directions</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">nodes</span>, <span class="op">!</span><span class="va">is_keypaper</span><span class="op">)</span>           <span class="co"># the snowballed neighbourhood</span></span></code></pre><p></p></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">nodes</span>, <span class="va">snowball_is_citing</span> <span class="op">&amp;</span> <span class="va">snowball_is_cited</span><span class="op">)</span>   <span class="co"># works in both directions</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">nodes</span>, <span class="op">!</span><span class="va">snowball_is_keypaper</span><span class="op">)</span>           <span class="co"># the snowballed neighbourhood</span></span></code></pre><p></p></div>
 <p><code>relation</code> is kept alongside them and is the hive partition key of
 <code>nodes/</code>, but it records only the <em>highest-precedence</em> role (<code>keypaper</code> &gt;
 <code>citing</code> &gt; <code>cited</code>) and is therefore lossy: a work that is both citing and

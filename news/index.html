@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">openalexSnowball</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.16.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,9 +33,21 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/v0.15.6/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.16.0" id="openalexsnowball-0160">openalexSnowball 0.16.0<a class="anchor" aria-label="anchor" href="#openalexsnowball-0160"></a></h2>
+<ul><li><p><strong>Breaking:</strong> the node columns that are not in the OpenAlex schema carry the writer prefix (STANDARD S5): <code>snowball_oa_input</code>, <code>snowball_is_keypaper</code>, <code>snowball_is_citing</code> and <code>snowball_is_cited</code> (were <code>oa_input</code>, <code>is_keypaper</code>, <code>is_citing</code>, <code>is_cited</code>). <code><a href="../reference/read_snowball.html">read_snowball()</a></code> renames them in snowballs written before, so those read the same.</p></li>
+<li><p><strong>Breaking:</strong> <code>nodes/</code> follows STANDARD L2 and Q1: the nodes are in <code>nodes/query=&lt;name&gt;/relation=&lt;relation&gt;/</code>, with a <code>_query.json</code> in <code>query=&lt;name&gt;/</code> recording the run (keypapers, API endpoint or snapshot, <code>limit</code>, <code>select</code>). New argument <code>name</code> (default <code>"snowball"</code>) of <code><a href="../reference/pro_snowball.html">pro_snowball()</a></code> and <code><a href="../reference/pro_snowball_get_nodes.html">pro_snowball_get_nodes()</a></code>. <code><a href="../reference/read_snowball.html">read_snowball()</a></code> nodes gain a <code>query</code> column, as they have <code>relation</code>.</p></li>
+<li><p><code>nodes/</code> carries a <code>_dataset.json</code> (STANDARD D1, T2): writer <code>snowball</code>, partition keys <code>query</code> and <code>relation</code>, and in <code>derived_from</code> the OpenAlex API or the snapshot with its release (newest <code>updated_date=</code> partition of its works).</p></li>
+<li><p>Agent skill <code>openalex-snowball</code> in <code>inst/skills</code> (STANDARD P11, openalexPro/openalexPro_Ecosystem#7); install it with <code>openalexEcosystemCore::skill_install(which = "packages")</code>.</p></li>
+<li><p><strong>Breaking:</strong> argument names follow STANDARD P10 (openalexPro/openalexPro_Ecosystem#8): <code>snowball_duckdb_config(temp_dir)</code> (was <code>temp_directory</code>). The field of the returned configuration (and of the <code>duckdb_config</code> setting) is still <code>temp_directory</code>.</p></li>
+<li><p>Uses the shared helpers of openalexEcosystemCore (openalexPro/openalexPro_Ecosystem#8): DuckDB driver and connections (<code>eco_duckdb()</code>, <code>eco_con()</code>), byte sizes and total RAM, and the OpenAlex ID key (<code>eco_id_key()</code>). No visible behaviour change.</p></li>
+<li><p><strong>Breaking:</strong> snowballs carry bare OpenAlex ids (<code>W2741809807</code>, ecosystem standard 0.2, rule I1), not URLs: <code>id</code>, <code>referenced_works</code> and <code>related_works</code> of <code>nodes</code>, and <code>from</code>/<code>to</code> of <code>edges</code> (an <code>outside</code> edge points to a bare <code>W…</code>). Ids are matched on the ID key (upper-cased part after the last <code>/</code>), so URL ids from older sources and bare ids link in one snowball. <code>read_snowball(shorten_ids =)</code> is now a no-op for new snowballs and still strips URL ids of older ones. <code>DESCRIPTION</code> declares <code>Config/openalexPro/standard: 0.2</code> (openalexPro/openalexPro_Ecosystem#8).</p></li>
+<li><p>Requires R &gt;= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).</p></li>
+<li><p>Breaking: the option <code>openalexSnowball.duckdb_config</code> is replaced by the openalexEcosystemCore setting <code>duckdb_config</code>; set it with <code>openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))</code> (saved across sessions; <code>.save = FALSE</code> for this session only). Fields still resolve per field: argument &gt; setting &gt; package default. The package now imports openalexEcosystemCore (openalexPro/openalexPro_Ecosystem#8).</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.15.6" id="openalexsnowball-0156">openalexSnowball 0.15.6<a class="anchor" aria-label="anchor" href="#openalexsnowball-0156"></a></h2>
 <ul><li>DuckDB connections no longer print duckdb 2.0’s “storing downloaded extensions and secrets under ~/.duckdb” message (up to 60 times per run), and no longer ask to create <code>~/.duckdb</code> in interactive sessions. The location duckdb would choose itself is passed explicitly (<code>~/.duckdb</code> if it exists, a temporary directory otherwise); a <code>duckdb.home</code> option or <code>DUCKDB_R_HOME</code> you set is still respected (openalexPro/openalexPro#88).</li>

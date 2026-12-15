@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">openalexSnowball</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.16.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,7 +88,7 @@
 <span>  output     <span class="op">=</span> <span class="st">"./snowball"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">sb</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_snowball.html">read_snowball</a></span><span class="op">(</span><span class="va">out</span>, return_data <span class="op">=</span> <span class="cn">TRUE</span>, shorten_ids <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">sb</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_snowball.html">read_snowball</a></span><span class="op">(</span><span class="va">out</span>, return_data <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">sb</span><span class="op">$</span><span class="va">nodes</span></span>
 <span><span class="va">sb</span><span class="op">$</span><span class="va">edges</span></span></code></pre></div>
 <p>Keypapers may be given as <code>identifier</code> (OpenAlex ids) or <code>doi</code>.</p>
@@ -103,15 +103,15 @@
 </tr></thead>
 <tbody>
 <tr>
-<td><code>is_keypaper</code></td>
+<td><code>snowball_is_keypaper</code></td>
 <td>one of the supplied keypapers</td>
 </tr>
 <tr>
-<td><code>is_citing</code></td>
+<td><code>snowball_is_citing</code></td>
 <td>cites at least one keypaper</td>
 </tr>
 <tr>
-<td><code>is_cited</code></td>
+<td><code>snowball_is_cited</code></td>
 <td>is cited by at least one keypaper</td>
 </tr>
 </tbody>
@@ -144,7 +144,7 @@
 <li>
 <strong>Name the columns you need</strong> with <code>select=</code>. Record retrieval is ~92% of an offline run.</li>
 <li>
-<strong>Declare concurrency</strong> if you run several searches at once, so they do not each assume they own the machine: <code>options(openalexSnowball.duckdb_config = list(concurrency = 4))</code>.</li>
+<strong>Declare concurrency</strong> if you run several searches at once, so they do not each assume they own the machine: <code>openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))</code> (saved across sessions; <code>.save = FALSE</code> for this session only).</li>
 <li>
 <strong><code>resume = TRUE</code></strong> continues an interrupted run. The default <code>output</code> is a temporary directory that does not survive the session, so pass a persistent <code>output =</code> if you want that.</li>
 </ul>

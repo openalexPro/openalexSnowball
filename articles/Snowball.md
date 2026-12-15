@@ -49,8 +49,7 @@ collected into memory as tibbles.
 snowball <- read_snowball(
   snowball = snowball_dir,
   edge_type = c("core", "extended"),
-  return_data = TRUE,
-  shorten_ids = TRUE
+  return_data = TRUE
 )
 
 snowball$nodes
@@ -63,22 +62,23 @@ snowball$edges
 still hold more than one role — a keypaper that cites another keypaper
 is both — so the roles are three independent flags:
 
-- `is_keypaper` — one of the supplied keypapers
-- `is_citing` — cites at least one keypaper
-- `is_cited` — is cited by at least one keypaper
+- `snowball_is_keypaper` — one of the supplied keypapers
+- `snowball_is_citing` — cites at least one keypaper
+- `snowball_is_cited` — is cited by at least one keypaper
 
 Any combination can be `TRUE`, and at least one always is.
 
 ``` r
 
-subset(snowball$nodes, is_citing & is_cited)   # works in both directions
-subset(snowball$nodes, !is_keypaper)           # the snowballed neighbourhood
+subset(snowball$nodes, snowball_is_citing & snowball_is_cited)   # works in both directions
+subset(snowball$nodes, !snowball_is_keypaper)           # the snowballed neighbourhood
 ```
 
 `relation` is also present and is the hive partition key, but it records
 only the highest-precedence role (`keypaper` \> `citing` \> `cited`). So
-`relation == "cited"` does **not** find every cited work — `is_cited`
-does. Filter on the booleans; use `relation` for partition pruning.
+`relation == "cited"` does **not** find every cited work —
+`snowball_is_cited` does. Filter on the booleans; use `relation` for
+partition pruning.
 
 ## 5 Offline: searching a local snapshot
 
@@ -117,8 +117,11 @@ otherwise assumes it owns ~80% of the machine:
 
 ``` r
 
-options(openalexSnowball.duckdb_config = list(concurrency = 4))
+openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))
 ```
+
+This is saved across sessions; add `.save = FALSE` to set it for this
+session only.
 
 `workers =` parallelises fetching and conversion. `resume = TRUE`
 continues an interrupted run instead of restarting it — note the default
@@ -130,7 +133,7 @@ persistent `output =` if you want to resume after a crash.
 A completed search contains:
 
     snowball/
-    ├── nodes/                     # partitioned by relation=
+    ├── nodes/                     # query=<name>/relation=<relation>/
     ├── edges/                     # partitioned by edge_type=
     ├── snowball_meta.parquet      # provenance: mode, vintage, keypapers
     └── _snowball_run.parquet      # parameters, used by resume

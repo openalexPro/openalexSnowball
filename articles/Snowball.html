@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">openalexSnowball</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.16.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +58,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/v0.15.6/vignettes/Snowball.qmd" class="external-link"><code>vignettes/Snowball.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/main/vignettes/Snowball.qmd" class="external-link"><code>vignettes/Snowball.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -108,8 +108,7 @@
 <code class="sourceCode R"><span><span class="va">snowball</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_snowball.html">read_snowball</a></span><span class="op">(</span></span>
 <span>  snowball <span class="op">=</span> <span class="va">snowball_dir</span>,</span>
 <span>  edge_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"core"</span>, <span class="st">"extended"</span><span class="op">)</span>,</span>
-<span>  return_data <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  shorten_ids <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  return_data <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">snowball</span><span class="op">$</span><span class="va">nodes</span></span>
@@ -121,19 +120,19 @@
 <p><code>id</code> is a key in <code>nodes/</code>: every work appears exactly once. A work can still hold more than one role — a keypaper that cites another keypaper is both — so the roles are three independent flags:</p>
 <ul>
 <li>
-<code>is_keypaper</code> — one of the supplied keypapers</li>
+<code>snowball_is_keypaper</code> — one of the supplied keypapers</li>
 <li>
-<code>is_citing</code> — cites at least one keypaper</li>
+<code>snowball_is_citing</code> — cites at least one keypaper</li>
 <li>
-<code>is_cited</code> — is cited by at least one keypaper</li>
+<code>snowball_is_cited</code> — is cited by at least one keypaper</li>
 </ul>
 <p>Any combination can be <code>TRUE</code>, and at least one always is.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">snowball</span><span class="op">$</span><span class="va">nodes</span>, <span class="va">is_citing</span> <span class="op">&amp;</span> <span class="va">is_cited</span><span class="op">)</span>   <span class="co"># works in both directions</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">snowball</span><span class="op">$</span><span class="va">nodes</span>, <span class="op">!</span><span class="va">is_keypaper</span><span class="op">)</span>           <span class="co"># the snowballed neighbourhood</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">snowball</span><span class="op">$</span><span class="va">nodes</span>, <span class="va">snowball_is_citing</span> <span class="op">&amp;</span> <span class="va">snowball_is_cited</span><span class="op">)</span>   <span class="co"># works in both directions</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">snowball</span><span class="op">$</span><span class="va">nodes</span>, <span class="op">!</span><span class="va">snowball_is_keypaper</span><span class="op">)</span>           <span class="co"># the snowballed neighbourhood</span></span></code></pre></div>
 </div>
-<p><code>relation</code> is also present and is the hive partition key, but it records only the highest-precedence role (<code>keypaper</code> &gt; <code>citing</code> &gt; <code>cited</code>). So <code>relation == "cited"</code> does <strong>not</strong> find every cited work — <code>is_cited</code> does. Filter on the booleans; use <code>relation</code> for partition pruning.</p>
+<p><code>relation</code> is also present and is the hive partition key, but it records only the highest-precedence role (<code>keypaper</code> &gt; <code>citing</code> &gt; <code>cited</code>). So <code>relation == "cited"</code> does <strong>not</strong> find every cited work — <code>snowball_is_cited</code> does. Filter on the booleans; use <code>relation</code> for partition pruning.</p>
 </section><section class="section level2" data-number="5"><h2 data-number="5" id="offline-searching-a-local-snapshot">
 <span class="header-section-number">5</span> Offline: searching a local snapshot<a class="anchor" aria-label="anchor" href="#offline-searching-a-local-snapshot"></a>
 </h2>
@@ -156,15 +155,16 @@
 <p><strong>Declare how many searches you run at once.</strong> Each DuckDB instance otherwise assumes it owns ~80% of the machine:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>openalexSnowball.duckdb_config <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>concurrency <span class="op">=</span> <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">openalexEcosystemCore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_set.html" class="external-link">eco_set</a></span><span class="op">(</span><span class="st">"openalexSnowball"</span>, duckdb_config <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>concurrency <span class="op">=</span> <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
+<p>This is saved across sessions; add <code>.save = FALSE</code> to set it for this session only.</p>
 <p><code>workers =</code> parallelises fetching and conversion. <code>resume = TRUE</code> continues an interrupted run instead of restarting it — note the default <code>output</code> lives in the session’s temporary directory, so pass a persistent <code>output =</code> if you want to resume after a crash.</p>
 </section><section class="section level2" data-number="7"><h2 data-number="7" id="output-layout">
 <span class="header-section-number">7</span> Output layout<a class="anchor" aria-label="anchor" href="#output-layout"></a>
 </h2>
 <p>A completed search contains:</p>
 <pre><code>snowball/
-├── nodes/                     # partitioned by relation=
+├── nodes/                     # query=&lt;name&gt;/relation=&lt;relation&gt;/
 ├── edges/                     # partitioned by edge_type=
 ├── snowball_meta.parquet      # provenance: mode, vintage, keypapers
 └── _snowball_run.parquet      # parameters, used by resume</code></pre>

@@ -19,7 +19,8 @@ pro_snowball(
   resume = FALSE,
   keep_intermediates = FALSE,
   output = tempfile(fileext = ".snowball"),
-  verbose = FALSE
+  verbose = FALSE,
+  name = "snowball"
 )
 ```
 
@@ -53,9 +54,9 @@ pro_snowball(
   [`read_snowball()`](https://openalexpro.github.io/openalexSnowball/reference/read_snowball.md)
   – but the **node columns differ**, because snapshot records are not
   API records. Snapshot nodes carry whatever the works corpus holds plus
-  `oa_input` and `relation`; there is no `page` column, which is an API
-  pagination artefact. Results are also frozen at the snapshot's vintage
-  rather than live.
+  `snowball_oa_input` and `relation`; there is no `page` column, which
+  is an API pagination artefact. Results are also frozen at the
+  snapshot's vintage rather than live.
 
 - max_results:
 
@@ -135,8 +136,8 @@ pro_snowball(
   DuckDB settings for the two connections this function opens. `NULL`
   (the default) uses
   [`snowball_duckdb_config()`](https://openalexpro.github.io/openalexSnowball/reference/snowball_duckdb_config.md)'s
-  defaults, optionally overridden field-by-field by
-  `getOption("openalexSnowball.duckdb_config")`.
+  defaults, optionally overridden field-by-field by the
+  openalexEcosystemCore setting `duckdb_config` of openalexSnowball.
 
   The defaults matter at scale. DuckDB's own are a `memory_limit` of
   ~80% of system RAM **per instance** and a spill directory relative to
@@ -144,7 +145,10 @@ pro_snowball(
   run from a worker pool. Declare how many you run at once and the
   budget is divided accordingly:
 
-      options(openalexSnowball.duckdb_config = list(concurrency = 4))
+      openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))
+
+  This is saved across sessions; add `.save = FALSE` for this session
+  only.
 
 - resume:
 
@@ -179,6 +183,13 @@ pro_snowball(
 
   Logical indicating whether to show a verbose information. Defaults to
   `FALSE`
+
+- name:
+
+  Name of the snowball: the nodes are written to the partition
+  `nodes/query=<name>/relation=<relation>/` (STANDARD L2), with a
+  `_query.json` recording the run (Q1). A valid folder name; default
+  `"snowball"`.
 
 ## Value
 
@@ -223,9 +234,10 @@ re-pays the scattered-read cost 200 times over largely the same files:
     # prefer -- one scattered read, one deduplicated result
     pro_snowball(identifier = unlist(groups), snapshot = snap, ...)
 
-The caveat is that pooling produces **one** snowball. `oa_input`,
-`relation`, `is_keypaper` / `is_citing` / `is_cited` and `edge_type` are
-all defined relative to the keypaper set of that call, so a pooled run
+The caveat is that pooling produces **one** snowball.
+`snowball_oa_input`, `relation`, `snowball_is_keypaper` /
+`snowball_is_citing` / `snowball_is_cited` and `edge_type` are all
+defined relative to the keypaper set of that call, so a pooled run
 cannot tell you which of your original groups a given node came from. If
 you need the groups kept apart, pool anyway and re-derive membership
 afterwards by joining the edges back to each group's keypaper ids – that
@@ -242,19 +254,19 @@ role in the same snowball – a keypaper that cites another keypaper is
 both `keypaper` and `citing` – so the roles are recorded as three
 independent flags:
 
-- `is_keypaper` – the work is one of the supplied keypapers.
+- `snowball_is_keypaper` – the work is one of the supplied keypapers.
 
-- `is_citing` – the work cites at least one keypaper.
+- `snowball_is_citing` – the work cites at least one keypaper.
 
-- `is_cited` – the work is cited by at least one keypaper.
+- `snowball_is_cited` – the work is cited by at least one keypaper.
 
 Any combination can be `TRUE`, and at least one always is. The flags
 describe a work's role *in this snowball*, not a property of the work.
 
     sb <- read_snowball(out, return_data = TRUE)
 
-    subset(sb$nodes, is_citing & is_cited)   # works in both directions
-    subset(sb$nodes, !is_keypaper)           # the snowballed neighbourhood
+    subset(sb$nodes, snowball_is_citing & snowball_is_cited)   # works in both directions
+    subset(sb$nodes, !snowball_is_keypaper)           # the snowballed neighbourhood
 
 `relation` is kept alongside them and is the hive partition key of
 `nodes/`, but it records only the *highest-precedence* role (`keypaper`

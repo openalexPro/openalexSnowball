@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">openalexSnowball</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.16.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>A function to get the nodes for a snowball search</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/v0.15.6/R/pro_snowball_get_nodes.R" class="external-link"><code>R/pro_snowball_get_nodes.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/main/R/pro_snowball_get_nodes.R" class="external-link"><code>R/pro_snowball_get_nodes.R</code></a></small>
       <div class="d-none name"><code>pro_snowball_get_nodes.Rd</code></div>
     </div>
 
@@ -58,7 +58,8 @@
 <span>  cleanup <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  prepared <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".snowball"</span><span class="op">)</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  name <span class="op">=</span> <span class="st">"snowball"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -140,6 +141,13 @@ cleaned <code>output</code> and this function must not delete it.</p></dd>
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Logical indicating whether to show a verbose information.
 Defaults to <code>FALSE</code></p></dd>
+
+
+<dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
+<dd><p>Name of the snowball: the nodes are written to the partition
+<code>nodes/query=&lt;name&gt;/relation=&lt;relation&gt;/</code> (STANDARD L2), with a
+<code>_query.json</code> recording the run (Q1). A valid folder name; default
+<code>"snowball"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

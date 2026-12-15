@@ -20,7 +20,8 @@ pro_snowball_get_nodes(
   cleanup = TRUE,
   prepared = FALSE,
   output = tempfile(fileext = ".snowball"),
-  verbose = FALSE
+  verbose = FALSE,
+  name = "snowball"
 )
 ```
 
@@ -106,6 +107,13 @@ pro_snowball_get_nodes(
 
   Logical indicating whether to show a verbose information. Defaults to
   `FALSE`
+
+- name:
+
+  Name of the snowball: the nodes are written to the partition
+  `nodes/query=<name>/relation=<relation>/` (STANDARD L2), with a
+  `_query.json` recording the run (Q1). A valid folder name; default
+  `"snowball"`.
 
 ## Value
 

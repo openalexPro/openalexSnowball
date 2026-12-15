@@ -8,17 +8,17 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/openalexPro/openalexSnowball/blob/v0.15.6/inst/CITATION)
+[`inst/CITATION`](https://github.com/openalexPro/openalexSnowball/blob/main/inst/CITATION)
 
 Krug, R. M. (2026). openalexSnowball: Snowball searches for OpenAlex
-using the openalexPro pipeline. R package version 0.15.6.
+using the openalexPro pipeline. R package version 0.16.0.
 https://doi.org/10.5281/zenodo.20448982
 
     @Manual{openalexSnowball,
       title = {{openalexSnowball}: Snowball searches for OpenAlex using the openalexPro pipeline},
       author = {Rainer M Krug},
       year = {2026},
-      note = {R package version 0.15.6},
+      note = {R package version 0.16.0},
       doi = {10.5281/zenodo.20448982},
       url = {https://github.com/openalexPro/openalexSnowball},
     }

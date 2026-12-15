@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">openalexSnowball</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.16.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>CLAUDE.md</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/v0.15.6/CLAUDE.md" class="external-link"><code>CLAUDE.md</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexSnowball/blob/main/CLAUDE.md" class="external-link"><code>CLAUDE.md</code></a></small>
     </div>
 
 <div id="claudemd" class="section level1">
@@ -74,7 +74,7 @@
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">test</span><span class="op">(</span>filter <span class="op">=</span> <span class="st">"pro_snowball"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Test coverage</span></span>
-<span><span class="fu">covr</span><span class="fu">::</span><span class="fu"><a href="https://covr.r-lib.org/reference/package_coverage.html" class="external-link">package_coverage</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">covr</span><span class="fu">::</span><span class="fu">package_coverage</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Rebuild documentation (Roxygen2)</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">document</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
@@ -85,7 +85,7 @@
 <h3 id="core-pipeline-5-exported-functions">Core Pipeline (5 exported functions)<a class="anchor" aria-label="anchor" href="#core-pipeline-5-exported-functions"></a></h3>
 <ol style="list-style-type: decimal"><li><p><strong><code><a href="reference/pro_snowball.html">pro_snowball()</a></code></strong> — Top-level orchestrator. Accepts <code>identifier</code> (OpenAlex IDs) or <code>doi</code> (mutually exclusive). Returns path to the output directory.</p></li>
 <li>
-<p><strong><code><a href="reference/pro_snowball_get_nodes.html">pro_snowball_get_nodes()</a></code></strong> — Phase 1: collects the keypapers and their citing/cited works, and assembles <code>output/nodes/</code>, partitioned by <code>relation</code> (<code>keypaper</code>, <code>citing</code>, <code>cited</code>). Two backends:</p>
+<p><strong><code><a href="reference/pro_snowball_get_nodes.html">pro_snowball_get_nodes()</a></code></strong> — Phase 1: collects the keypapers and their citing/cited works, and assembles <code>output/nodes/</code>, partitioned by <code>query=&lt;name&gt;/</code> (STANDARD L2, <code>name</code> default <code>"snowball"</code>, with a <code>_query.json</code>) and below it by <code>relation</code> (<code>keypaper</code>, <code>citing</code>, <code>cited</code>), with a <code>_dataset.json</code> (<code>.write_nodes_dataset_json()</code>). Two backends:</p>
 <ul><li>
 <strong>API</strong> (default): <code><a href="https://openalexpro.github.io/openalexPro/reference/pro_query.html" class="external-link">openalexPro::pro_query()</a></code> → <code>pro_request()</code> (JSON) → <code>pro_request_parquet()</code>.</li>
 <li>
@@ -96,8 +96,12 @@
 <li><p><strong><code><a href="reference/snowball_duckdb_config.html">snowball_duckdb_config()</a></code></strong> — Builds the DuckDB settings used by the two connections the pipeline opens. See <em>DuckDB configuration</em> below.</p></li>
 </ol></div>
 <div class="section level3">
+<h3 id="ids-standard-02-i1">IDs (standard 0.2, I1)<a class="anchor" aria-label="anchor" href="#ids-standard-02-i1"></a></h3>
+<p>OpenAlex ids are written <strong>bare</strong> (<code>W2741809807</code>): <code>id</code>, <code>referenced_works</code>, <code>related_works</code> of <code>nodes/</code> and <code>from</code>/<code>to</code> of <code>edges/</code>. Every id comparison (pass 1 de-duplication, the edge joins in <code>extract_edges.sql</code>, snapshot keypaper matching) uses the ID key: the DuckDB macro <code>osb_id_key()</code> (created on the connection by <code>.assemble_nodes()</code> and <code><a href="reference/pro_snowball_extract_edges.html">pro_snowball_extract_edges()</a></code>) which does what <code><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_id_key.html" class="external-link">openalexEcosystemCore::eco_id_key()</a></code> does in R (used for the R-side comparisons; keep the two in step), so URL ids from standard 0.1 sources still link. DuckDB connections come from <code><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_duckdb.html" class="external-link">openalexEcosystemCore::eco_duckdb()</a></code> / <code>eco_con()</code>; <code>.osb_con()</code> keeps only the “auto” sizing and the spill path. <code>read_snowball(shorten_ids =)</code> only matters for snowballs written before 0.2.</p>
+</div>
+<div class="section level3">
 <h3 id="node-roles">Node roles<a class="anchor" aria-label="anchor" href="#node-roles"></a></h3>
-<p><code>id</code> is a key in <code>nodes/</code> — one row per work, whichever backend produced it. Because a work can hold more than one role at once, the roles are three independent booleans: <strong><code>is_keypaper</code></strong>, <strong><code>is_citing</code></strong>, <strong><code>is_cited</code></strong>. Any combination can be <code>TRUE</code>.</p>
+<p><code>id</code> is a key in <code>nodes/</code> — one row per work, whichever backend produced it. Because a work can hold more than one role at once, the roles are three independent booleans: <strong><code>snowball_is_keypaper</code></strong>, <strong><code>snowball_is_citing</code></strong>, <strong><code>snowball_is_cited</code></strong>. Any combination can be <code>TRUE</code>.</p>
 <p><code>relation</code> is kept as the hive partition key but records only the <strong>highest-precedence</strong> role (<code>keypaper</code> &gt; <code>citing</code> &gt; <code>cited</code>), so it is lossy: <code>relation == "cited"</code> does <em>not</em> find every cited work. Filter on the booleans; use <code>relation</code> for partition pruning.</p>
 </div>
 <div class="section level3">
@@ -119,7 +123,7 @@
 <p>Both connections go through <code>.osb_con()</code>. DuckDB’s defaults are wrong for a package people run several of at once: <code>memory_limit</code> is ~80% of RAM <strong>per instance</strong>, and <code>temp_directory</code> is <code>.tmp</code> <em>relative to the working directory</em>, so concurrent callers share one spill directory and corrupt each other’s spill files.</p>
 <p>Defaults here: <code>preserve_insertion_order = FALSE</code>, a private per-call/per-stage spill directory under <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>, and a budget of half of physical RAM divided by a declared <code>concurrency</code>:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>openalexSnowball.duckdb_config <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>concurrency <span class="op">=</span> <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">openalexEcosystemCore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_set.html" class="external-link">eco_set</a></span><span class="op">(</span><span class="st">"openalexSnowball"</span>, duckdb_config <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>concurrency <span class="op">=</span> <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Settings resolve <strong>per field</strong> (argument &gt; option &gt; package default), so setting one does not discard the others. Unknown field names are an error. Leave <code>partitioned_write_max_open_files</code> alone: <code>nodes/</code> and <code>edges/</code> have three partitions each.</p>
 </div>
 <div class="section level3">
