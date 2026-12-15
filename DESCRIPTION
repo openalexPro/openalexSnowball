@@ -23,7 +23,7 @@ Imports:
     parallelly,
     rlang
 Remotes:
-    openalexEcosystemCore=openalexPro/openalexPro_Ecosystem/pkg/openalexEcosystemCore
+    openalexPro/openalexEcosystemCore
 Additional_repositories:
     https://openalexpro.r-universe.dev
 Suggests:
