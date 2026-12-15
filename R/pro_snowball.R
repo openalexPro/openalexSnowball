@@ -15,7 +15,7 @@
 #'   The output construct is identical -- `nodes/` and `edges/` partitioned the
 #'   same way, readable by [read_snowball()] -- but the **node columns differ**,
 #'   because snapshot records are not API records. Snapshot nodes carry
-#'   whatever the works corpus holds plus `oa_input` and `relation`; there is no
+#'   whatever the works corpus holds plus `snowball_oa_input` and `relation`; there is no
 #'   `page` column, which is an API pagination artefact. Results are also frozen
 #'   at the snapshot's vintage rather than live.
 #' @param max_results Snapshot mode only: refuse to expand a keypaper with more
@@ -77,8 +77,8 @@
 #'   is made.
 #' @param duckdb_config DuckDB settings for the two connections this function
 #'   opens. `NULL` (the default) uses [snowball_duckdb_config()]'s defaults,
-#'   optionally overridden field-by-field by
-#'   `getOption("openalexSnowball.duckdb_config")`.
+#'   optionally overridden field-by-field by the openalexEcosystemCore
+#'   setting `duckdb_config` of openalexSnowball.
 #'
 #'   The defaults matter at scale. DuckDB's own are a `memory_limit` of ~80%
 #'   of system RAM **per instance** and a spill directory relative to the
@@ -87,8 +87,10 @@
 #'   divided accordingly:
 #'
 #'   ```r
-#'   options(openalexSnowball.duckdb_config = list(concurrency = 4))
+#'   openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))
 #'   ```
+#'
+#'   This is saved across sessions; add `.save = FALSE` for this session only.
 #' @param resume Continue an interrupted run in an existing `output` instead
 #'   of deleting it. Default `FALSE`, which preserves the previous behaviour
 #'   exactly.
@@ -107,6 +109,10 @@
 #' @param keep_intermediates Keep the `*_json` / `*_parquet` working
 #'   directories instead of deleting them once `edges/` is written. Default
 #'   `FALSE`. Useful for debugging or for repeated resumes.
+#' @param name Name of the snowball: the nodes are written to the partition
+#'   `nodes/query=<name>/relation=<relation>/` (STANDARD L2), with a
+#'   `_query.json` recording the run (Q1). A valid folder name; default
+#'   `"snowball"`.
 #' @param output parquet dataset; default: temporary directory.
 #' @param verbose Logical indicating whether to show a verbose information.
 #'   Defaults to `FALSE`
@@ -151,8 +157,8 @@
 #' pro_snowball(identifier = unlist(groups), snapshot = snap, ...)
 #' ```
 #'
-#' The caveat is that pooling produces **one** snowball. `oa_input`,
-#' `relation`, `is_keypaper` / `is_citing` / `is_cited` and `edge_type` are all
+#' The caveat is that pooling produces **one** snowball. `snowball_oa_input`,
+#' `relation`, `snowball_is_keypaper` / `snowball_is_citing` / `snowball_is_cited` and `edge_type` are all
 #' defined relative to the keypaper set of that call, so a pooled run cannot
 #' tell you which of your original groups a given node came from. If you need
 #' the groups kept apart, pool anyway and re-derive membership afterwards by
@@ -170,9 +176,9 @@
 #' `keypaper` and `citing` -- so the roles are recorded as three independent
 #' flags:
 #'
-#' * `is_keypaper` -- the work is one of the supplied keypapers.
-#' * `is_citing` -- the work cites at least one keypaper.
-#' * `is_cited` -- the work is cited by at least one keypaper.
+#' * `snowball_is_keypaper` -- the work is one of the supplied keypapers.
+#' * `snowball_is_citing` -- the work cites at least one keypaper.
+#' * `snowball_is_cited` -- the work is cited by at least one keypaper.
 #'
 #' Any combination can be `TRUE`, and at least one always is. The flags
 #' describe a work's role *in this snowball*, not a property of the work.
@@ -180,8 +186,8 @@
 #' ```r
 #' sb <- read_snowball(out, return_data = TRUE)
 #'
-#' subset(sb$nodes, is_citing & is_cited)   # works in both directions
-#' subset(sb$nodes, !is_keypaper)           # the snowballed neighbourhood
+#' subset(sb$nodes, snowball_is_citing & snowball_is_cited)   # works in both directions
+#' subset(sb$nodes, !snowball_is_keypaper)           # the snowballed neighbourhood
 #' ```
 #'
 #' `relation` is kept alongside them and is the hive partition key of
@@ -217,10 +223,12 @@ pro_snowball <- function(
   resume = FALSE,
   keep_intermediates = FALSE,
   output = tempfile(fileext = ".snowball"),
-  verbose = FALSE
+  verbose = FALSE,
+  name = "snowball"
 ) {
   workers <- .check_workers(workers)
   endpoint <- .check_endpoint(endpoint)
+  openalexEcosystemCore::eco_check_name(name)
   # Validate early so a typo'd field fails before hours of fetching.
   invisible(.osb_resolve_duckdb_config(duckdb_config))
   if (!xor(is.null(identifier), is.null(doi))) {
@@ -229,16 +237,24 @@ pro_snowball <- function(
 
   output <- normalizePath(output, mustWork = FALSE)
 
-  params <- .osb_run_params(identifier, doi, snapshot, limit = NULL,
-                            endpoint = endpoint, max_results = max_results,
-                            select = select)
+  params <- .osb_run_params(
+    identifier,
+    doi,
+    snapshot,
+    limit = NULL,
+    endpoint = endpoint,
+    max_results = max_results,
+    select = select
+  )
 
   if (isTRUE(resume) && dir.exists(output)) {
     # Refuse to continue a *different* snowball into this directory: the
     # result would be a silent, unrecoverable mixture of two runs.
     .osb_check_manifest(output, params)
     if (.osb_stage_done(output, "edges")) {
-      if (verbose) message("Nothing to do: `", output, "` is already complete.")
+      if (verbose) {
+        message("Nothing to do: `", output, "` is already complete.")
+      }
       return(output)
     }
     if (verbose) message("Resuming in `", output, "`.")
@@ -257,9 +273,12 @@ pro_snowball <- function(
   .osb_write_manifest(output, params)
 
   if (isTRUE(resume) && .osb_is_temp(output)) {
-    warning("`resume = TRUE` with the default `output` under tempdir(): ",
-            "nothing will survive this R session. Pass a persistent ",
-            "`output =` for cross-session resume.", call. = FALSE)
+    warning(
+      "`resume = TRUE` with the default `output` under tempdir(): ",
+      "nothing will survive this R session. Pass a persistent ",
+      "`output =` for cross-session resume.",
+      call. = FALSE
+    )
   }
 
   # Any failure from here on is resumable, and the message must say where
@@ -269,20 +288,21 @@ pro_snowball <- function(
 
   nodes <- withCallingHandlers(
     pro_snowball_get_nodes(
-    identifier = identifier,
-    doi = doi,
-    snapshot = snapshot,
-    max_results = max_results,
-    workers = workers,
-    chunk_limit = chunk_limit,
-    select = select,
-    endpoint = endpoint,
-    duckdb_config = duckdb_config,
-    resume = resume,
-    cleanup = FALSE,
-    prepared = TRUE,
-    output = output,
-    verbose = verbose
+      identifier = identifier,
+      doi = doi,
+      snapshot = snapshot,
+      max_results = max_results,
+      workers = workers,
+      chunk_limit = chunk_limit,
+      select = select,
+      endpoint = endpoint,
+      duckdb_config = duckdb_config,
+      resume = resume,
+      cleanup = FALSE,
+      prepared = TRUE,
+      output = output,
+      name = name,
+      verbose = verbose
     ),
     error = function(e) .osb_rethrow_resumable(output, stage, e)
   )

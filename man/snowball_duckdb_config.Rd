@@ -6,7 +6,7 @@
 \usage{
 snowball_duckdb_config(
   memory_limit = "auto",
-  temp_directory = "auto",
+  temp_dir = "auto",
   threads = "auto",
   preserve_insertion_order = FALSE,
   partitioned_write_max_open_files = NULL,
@@ -19,7 +19,8 @@ snowball_duckdb_config(
 budget from physical RAM and \code{concurrency}; \code{NULL} leaves DuckDB's own
 default of ~80\% of RAM; anything else is passed through (e.g. \code{"8GB"}).}
 
-\item{temp_directory}{Root for DuckDB's spill files. \code{"auto"} (the default)
+\item{temp_dir}{Root for DuckDB's spill files (the configuration field
+\code{temp_directory}). \code{"auto"} (the default)
 uses a private directory under \code{\link[=tempdir]{tempdir()}}. A path you supply is treated
 as a \strong{root}: a \verb{<pid>-<output hash>/<stage>} leaf is always appended, so
 setting one path for a whole worker pool stays safe. \code{NULL} leaves
@@ -30,7 +31,7 @@ DuckDB's \code{.tmp}, which concurrent callers share -- not recommended.}
 
 \item{preserve_insertion_order}{Defaults to \code{FALSE}. Row order on disk is
 not part of this package's contract -- \code{\link[=read_snowball]{read_snowball()}} sorts nodes by
-\verb{(desc(oa_input), id)} and edges by \verb{(from, to)} -- and preserving it
+\verb{(desc(snowball_oa_input), id)} and edges by \verb{(from, to)} -- and preserving it
 makes the partitioned writes buffer.}
 
 \item{partitioned_write_max_open_files}{\code{NULL} (default) leaves DuckDB's
@@ -46,7 +47,8 @@ disk.}
 same time. Used to divide the memory and thread budgets. There is no
 portable way to detect sibling R processes, so this is declared rather
 than discovered -- set it once for a worker pool:
-\code{options(openalexSnowball.duckdb_config = list(concurrency = 4))}.}
+\code{openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))}
+(saved across sessions; add \code{.save = FALSE} for this session only).}
 }
 \value{
 A list of class \code{openalexSnowball_duckdb_config}.
@@ -57,8 +59,9 @@ extract \verb{edges/}. This builds the settings applied to both.
 }
 \details{
 Settings resolve \strong{per field}, not per object: an explicit argument field
-beats the same field of \code{getOption("openalexSnowball.duckdb_config")},
-which beats the package default. So setting one field in the option does
+beats the same field of the setting
+\code{openalexEcosystemCore::eco_get("openalexSnowball", "duckdb_config")},
+which beats the package default. So setting one field in the setting does
 not silently discard the safe defaults for the others, and passing
 \code{duckdb_config = list(threads = 2)} at a call site does not discard a
 session-wide memory budget.

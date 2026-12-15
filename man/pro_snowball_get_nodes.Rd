@@ -19,7 +19,8 @@ pro_snowball_get_nodes(
   cleanup = TRUE,
   prepared = FALSE,
   output = tempfile(fileext = ".snowball"),
-  verbose = FALSE
+  verbose = FALSE,
+  name = "snowball"
 )
 }
 \arguments{
@@ -68,6 +69,11 @@ cleaned \code{output} and this function must not delete it.}
 
 \item{verbose}{Logical indicating whether to show a verbose information.
 Defaults to \code{FALSE}}
+
+\item{name}{Name of the snowball: the nodes are written to the partition
+\verb{nodes/query=<name>/relation=<relation>/} (STANDARD L2), with a
+\verb{_query.json} recording the run (Q1). A valid folder name; default
+\code{"snowball"}.}
 }
 \value{
 Path to the nodes parquet dataset

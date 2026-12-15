@@ -20,8 +20,10 @@
 #'   vintage of the citation index it was built from, the resolved keypapers,
 #'   and package versions. Defaults to `FALSE`, which keeps the return shape
 #'   `list(nodes, edges)`. The sidecar is written to disk either way.
-#' @param shorten_ids If `TRUE` the ids will be shortened, i.e. the part
-#'   `https://openalex.org/` will be removed
+#' @param shorten_ids Kept for compatibility. Snowballs written since
+#'   ecosystem standard 0.2 already carry bare ids (`W2741809807`), so this
+#'   changes nothing for them. For an older snowball with URL ids
+#'   (`https://openalex.org/W2741809807`), `TRUE` returns them bare.
 #'
 #' @return A list containing two elements: nodes and edges, which are either
 #'   `ArrowObject` representing the corpus or `tibble`s containing the data
@@ -38,29 +40,29 @@
 #' roles cannot each get their own row, so they are three independent flags on
 #' the single row:
 #'
-#' * `is_keypaper` -- the work is one of the supplied keypapers.
-#' * `is_citing` -- the work cites at least one keypaper.
-#' * `is_cited` -- the work is cited by at least one keypaper.
+#' * `snowball_is_keypaper` -- the work is one of the supplied keypapers.
+#' * `snowball_is_citing` -- the work cites at least one keypaper.
+#' * `snowball_is_cited` -- the work is cited by at least one keypaper.
 #'
 #' Any combination can be `TRUE`, and at least one always is. Filter on these:
 #'
 #' ```r
 #' sb <- read_snowball(path, return_data = TRUE)
 #'
-#' subset(sb$nodes, is_citing)              # everything citing a keypaper
-#' subset(sb$nodes, is_citing & is_cited)   # works in both directions
-#' subset(sb$nodes, !is_keypaper)           # the snowballed neighbourhood
+#' subset(sb$nodes, snowball_is_citing)              # everything citing a keypaper
+#' subset(sb$nodes, snowball_is_citing & snowball_is_cited)   # works in both directions
+#' subset(sb$nodes, !snowball_is_keypaper)           # the snowballed neighbourhood
 #' ```
 #'
 #' `relation` is also present and is the hive partition key of `nodes/`, but it
 #' records only the **highest-precedence** role (`keypaper` > `citing` >
 #' `cited`). A work that is both citing and cited reports
 #' `relation = "citing"`, so `relation == "cited"` does **not** find every
-#' cited work -- `is_cited` does. Use `relation` for partition pruning and the
+#' cited work -- `snowball_is_cited` does. Use `relation` for partition pruning and the
 #' booleans for filtering.
 #'
 #' The flags describe a work's role *in this snowball*, not a property of the
-#' work: the same paper can be `is_cited` in one snowball and `is_citing` in
+#' work: the same paper can be `snowball_is_cited` in one snowball and `snowball_is_citing` in
 #' another.
 #'
 #' @md
@@ -91,16 +93,22 @@ read_snowball <- function(
   nodes <- openalexPro::read_corpus(
     corpus = file.path(snowball, "nodes"),
     return_data = FALSE
-  ) |>
+  )
+  # Snowballs written before 0.16 have the flags without the writer prefix.
+  old <- .osb_unprefixed[.osb_unprefixed %in% names(nodes)]
+  if (length(old)) {
+    nodes <- dplyr::rename(nodes, dplyr::all_of(old))
+  }
+  nodes <- nodes |>
     dplyr::arrange(
-      dplyr::desc(oa_input),
+      dplyr::desc(snowball_oa_input),
       id
     )
 
   if (shorten_ids) {
     nodes <- nodes |>
       dplyr::mutate(
-        id = gsub("^https://openalex.org/", "", id)
+        id = sub("^.*/", "", id)
       )
   }
 
@@ -121,8 +129,8 @@ read_snowball <- function(
   if (shorten_ids) {
     edges <- edges |>
       dplyr::mutate(
-        from = gsub("^https://openalex.org/", "", from),
-        to = gsub("^https://openalex.org/", "", to)
+        from = sub("^.*/", "", from),
+        to = sub("^.*/", "", to)
       )
   }
 
@@ -147,17 +155,27 @@ read_snowball <- function(
   if (isTRUE(meta)) {
     meta_file <- file.path(snowball, "snowball_meta.parquet")
     # `[<-` with list(): `result$meta <- NULL` would drop the element.
-    result["meta"] <- list(if (file.exists(meta_file)) {
-      # mmap = FALSE: arrow holds the mapping, and Windows then refuses
-      # any rewrite of this sidecar -- i.e. re-running pro_snowball() into
-      # the same output in a session that has read it.
-      as.data.frame(arrow::read_parquet(meta_file, mmap = FALSE))
-    } else {
-      NULL
-    })
+    result["meta"] <- list(
+      if (file.exists(meta_file)) {
+        # mmap = FALSE: arrow holds the mapping, and Windows then refuses
+        # any rewrite of this sidecar -- i.e. re-running pro_snowball() into
+        # the same output in a session that has read it.
+        as.data.frame(arrow::read_parquet(meta_file, mmap = FALSE))
+      } else {
+        NULL
+      }
+    )
   }
 
   return(result)
 }
 
-utils::globalVariables(c(".env", "from", "id", "oa_input", "to"))
+utils::globalVariables(c(".env", "from", "id", "snowball_oa_input", "to"))
+
+# Node columns of snowballs written before 0.16: new name = old name (S5).
+.osb_unprefixed <- c(
+  snowball_oa_input = "oa_input",
+  snowball_is_keypaper = "is_keypaper",
+  snowball_is_citing = "is_citing",
+  snowball_is_cited = "is_cited"
+)

@@ -21,8 +21,13 @@
 #' Validate the `workers` argument
 #' @noRd
 .check_workers <- function(workers) {
-  if (length(workers) != 1L || is.na(workers) || !is.numeric(workers) ||
-      workers < 1 || workers != as.integer(workers)) {
+  if (
+    length(workers) != 1L ||
+      is.na(workers) ||
+      !is.numeric(workers) ||
+      workers < 1 ||
+      workers != as.integer(workers)
+  ) {
     stop("`workers` must be a single positive whole number.", call. = FALSE)
   }
   as.integer(workers)
@@ -56,8 +61,12 @@
 #' @return An integer chunk size.
 #' @noRd
 .chunk_limit_for <- function(n_ids, workers, override = NULL) {
-  if (!is.null(override)) return(as.integer(override))
-  if (is.null(workers) || workers <= 1L) return(50L)   # unchanged default
+  if (!is.null(override)) {
+    return(as.integer(override))
+  }
+  if (is.null(workers) || workers <= 1L) {
+    return(50L)
+  } # unchanged default
   max(10L, min(50L, as.integer(ceiling(n_ids / (2L * workers)))))
 }
 
@@ -65,7 +74,7 @@
 #'
 #' The original body of [pro_snowball_get_nodes()], unchanged in behaviour.
 #'
-#' @param keypaper_ids Long-form OpenAlex IDs.
+#' @param keypaper_ids OpenAlex IDs (bare or URL form).
 #' @param output Snowball output directory.
 #' @param limit One of `"none"`, `"onlyCiting"`, `"onlyCited"`.
 #' @param verbose Print progress.
@@ -82,21 +91,41 @@
 #' @return The normalised endpoint.
 #' @noRd
 .check_endpoint <- function(endpoint) {
-  if (!is.character(endpoint) || length(endpoint) != 1L || is.na(endpoint) ||
-      !nzchar(trimws(endpoint))) {
-    stop("`endpoint` must be a single non-empty character string.", call. = FALSE)
+  if (
+    !is.character(endpoint) ||
+      length(endpoint) != 1L ||
+      is.na(endpoint) ||
+      !nzchar(trimws(endpoint))
+  ) {
+    stop(
+      "`endpoint` must be a single non-empty character string.",
+      call. = FALSE
+    )
   }
   sub("/+$", "", trimws(endpoint))
 }
 
-.nodes_from_api <- function(keypaper_ids, output, limit, verbose, workers = 1L,
-                            chunk_limit = NULL,
-                            endpoint = "https://api.openalex.org",
-                            resume = FALSE) {
+.nodes_from_api <- function(
+  keypaper_ids,
+  output,
+  limit,
+  verbose,
+  workers = 1L,
+  chunk_limit = NULL,
+  endpoint = "https://api.openalex.org",
+  resume = FALSE
+) {
   chunk_limit <- .chunk_limit_for(length(keypaper_ids), workers, chunk_limit)
   if (verbose && workers > 1L) {
-    message("Using chunk_limit = ", chunk_limit, " for ", workers, " workers (",
-            ceiling(length(keypaper_ids) / chunk_limit), " chunk URLs)")
+    message(
+      "Using chunk_limit = ",
+      chunk_limit,
+      " for ",
+      workers,
+      " workers (",
+      ceiling(length(keypaper_ids) / chunk_limit),
+      " chunk URLs)"
+    )
   }
   if (limit != "onlyCited") {
     if (verbose) {
@@ -104,13 +133,18 @@
         "Collecting all documents citing the target keypapers (to = keypaper)..."
       )
     }
-    openalexPro::pro_query(cites = keypaper_ids, entity = "works",
-                           chunk_limit = chunk_limit, endpoint = endpoint) |>
+    openalexPro::pro_query(
+      cites = keypaper_ids,
+      entity = "works",
+      chunk_limit = chunk_limit,
+      endpoint = endpoint
+    ) |>
       openalexPro::pro_request(
         output = file.path(output, "citing_json"),
         workers = workers,
         resume = resume,
-        verbose = verbose, progress = verbose
+        verbose = verbose,
+        progress = verbose
       ) |>
       openalexPro::pro_request_parquet(
         output = file.path(output, "citing_parquet"),
@@ -125,13 +159,18 @@
     if (verbose) {
       message("Collecting all documents cited by the keypapers ...")
     }
-    openalexPro::pro_query(cited_by = keypaper_ids, entity = "works",
-                           chunk_limit = chunk_limit, endpoint = endpoint) |>
+    openalexPro::pro_query(
+      cited_by = keypaper_ids,
+      entity = "works",
+      chunk_limit = chunk_limit,
+      endpoint = endpoint
+    ) |>
       openalexPro::pro_request(
         output = file.path(output, "cited_json"),
         workers = workers,
         resume = resume,
-        verbose = verbose, progress = verbose
+        verbose = verbose,
+        progress = verbose
       ) |>
       openalexPro::pro_request_parquet(
         output = file.path(output, "cited_parquet"),
@@ -158,29 +197,38 @@
 #' @param snapshot Path to the snapshot root or its `parquet/` directory.
 #' @param max_results Passed to [openalexSnapshot::get_citing()].
 #' @noRd
-.nodes_from_snapshot <- function(keypaper_ids, snapshot, output, limit,
-                                 verbose, max_results = 100000L,
-                                 workers = 1L, select = NULL) {
+.nodes_from_snapshot <- function(
+  keypaper_ids,
+  snapshot,
+  output,
+  limit,
+  verbose,
+  max_results = 100000L,
+  workers = 1L,
+  select = NULL
+) {
   # `referenced_works` is what the edge extraction unnests, and id/oa_input/
   # relation carry the structure, so any projection must retain them.
   if (!is.null(select)) {
     select <- unique(c("id", "referenced_works", select))
   }
   fetch <- function(ids, rel) {
-    if (length(ids) == 0L) return(invisible(NULL))
+    if (length(ids) == 0L) {
+      return(invisible(NULL))
+    }
     openalexSnapshot::lookup_by_id(
-      ids        = ids,
-      root_dir   = snapshot,
+      ids = ids,
+      root_dir = snapshot,
       index_file = .snapshot_index(snapshot, "id"),
-      backend    = "r",
-      columns    = select,
+      backend = "r",
+      columns = select,
       # String literals, matching openalexPro::pro_request_parquet(); the cast
       # to BOOLEAN happens once in .assemble_nodes(), shared with the API path.
       add_columns = list(
         oa_input = if (rel == "keypaper") "TRUE" else "FALSE",
         relation = rel
       ),
-      output  = file.path(output, paste0(rel, "_parquet")),
+      output = file.path(output, paste0(rel, "_parquet")),
       workers = .par_workers(workers),
       verbose = verbose
     )
@@ -191,41 +239,71 @@
   # yield a snowball with no seed -- and edge classification would quietly
   # change, since core/extended depend on which endpoints are keypapers.
   found <- openalexSnapshot::lookup_by_id(
-    ids = keypaper_ids, index_file = .snapshot_index(snapshot, "id"),
-    backend = "r", columns = "id", verbose = FALSE
+    ids = keypaper_ids,
+    index_file = .snapshot_index(snapshot, "id"),
+    backend = "r",
+    columns = "id",
+    verbose = FALSE
   )
-  missing <- setdiff(keypaper_ids, found$id)
+  missing <- keypaper_ids[
+    !openalexEcosystemCore::eco_id_key(keypaper_ids) %in%
+      openalexEcosystemCore::eco_id_key(found$id)
+  ]
   if (length(missing) == length(keypaper_ids)) {
-    stop("None of the keypapers are present in the snapshot: ",
-         paste(utils::head(missing, 5L), collapse = ", "),
-         if (length(missing) > 5L) paste0(", and ", length(missing) - 5L, " more") else "",
-         call. = FALSE)
+    stop(
+      "None of the keypapers are present in the snapshot: ",
+      paste(utils::head(missing, 5L), collapse = ", "),
+      if (length(missing) > 5L) {
+        paste0(", and ", length(missing) - 5L, " more")
+      } else {
+        ""
+      },
+      call. = FALSE
+    )
   }
   if (length(missing)) {
-    warning(length(missing), " keypaper(s) are not present in the snapshot and ",
-            "were dropped: ", paste(utils::head(missing, 5L), collapse = ", "),
-            if (length(missing) > 5L) paste0(", and ", length(missing) - 5L, " more") else "",
-            call. = FALSE)
+    warning(
+      length(missing),
+      " keypaper(s) are not present in the snapshot and ",
+      "were dropped: ",
+      paste(utils::head(missing, 5L), collapse = ", "),
+      if (length(missing) > 5L) {
+        paste0(", and ", length(missing) - 5L, " more")
+      } else {
+        ""
+      },
+      call. = FALSE
+    )
     keypaper_ids <- found$id
   }
 
   fetch(keypaper_ids, "keypaper")
 
   if (limit != "onlyCited") {
-    if (verbose) message("Collecting citing documents from the snapshot ...")
+    if (verbose) {
+      message("Collecting citing documents from the snapshot ...")
+    }
     ids <- openalexSnapshot::get_citing(
-      keypaper_ids, root_dir = snapshot, return = "ids",
-      max_results = max_results, workers = .par_workers(workers),
+      keypaper_ids,
+      root_dir = snapshot,
+      return = "ids",
+      max_results = max_results,
+      workers = .par_workers(workers),
       verbose = verbose
     )
     fetch(ids, "citing")
   }
 
   if (limit != "onlyCiting") {
-    if (verbose) message("Collecting cited documents from the snapshot ...")
+    if (verbose) {
+      message("Collecting cited documents from the snapshot ...")
+    }
     ids <- openalexSnapshot::get_cited(
-      keypaper_ids, root_dir = snapshot, return = "ids",
-      max_results = max_results, workers = .par_workers(workers),
+      keypaper_ids,
+      root_dir = snapshot,
+      return = "ids",
+      max_results = max_results,
+      workers = .par_workers(workers),
       verbose = verbose
     )
     fetch(ids, "cited")
@@ -245,8 +323,9 @@
   } else {
     snapshot
   }
-  switch(kind,
-    id  = file.path(root, "works_id_idx"),
+  switch(
+    kind,
+    id = file.path(root, "works_id_idx"),
     doi = file.path(root, "works_doi_idx.parquet")
   )
 }
@@ -254,9 +333,12 @@
 #' Resolve keypapers against a snapshot, without touching the API
 #' @noRd
 .keypaper_ids_snapshot <- function(identifier, doi, snapshot, verbose) {
-  kp <- if (!is.null(identifier)) identifier else doi
+  kp <- identifier %||% doi
+  # jarl-ignore undesirable_operator: openalexSnapshot's keypaper resolver is shared within the ecosystem but not part of its public API
   openalexSnapshot:::.oas_resolve_keypaper(
-    kp, root_dir = snapshot, verbose = verbose
+    kp,
+    root_dir = snapshot,
+    verbose = verbose
   )
 }
 
@@ -318,7 +400,12 @@
 #' @param verbose Print progress.
 #' @return Path to the nodes dataset.
 #' @noRd
-.assemble_nodes <- function(output, con, verbose = FALSE) {
+.assemble_nodes <- function(
+  output,
+  con,
+  verbose = FALSE,
+  name = "snowball"
+) {
   have <- function(rel) {
     d <- file.path(output, paste0(rel, "_parquet"))
     dir.exists(d) &&
@@ -329,6 +416,8 @@
   if (length(rels) == 0L) {
     stop("No nodes were collected.", call. = FALSE)
   }
+
+  DBI::dbExecute(con, .osb_id_key_macro)
 
   sources <- file.path(output, paste0(rels, "_parquet"), "**", "*.parquet")
   sources_sql <- paste(sprintf("'%s'", sources), collapse = ",\n             ")
@@ -349,21 +438,44 @@
   # legacy snapshot corpus. inst/extract_edges.sql uses UNLIST(), which needs a
   # list, so normalise here rather than templating the SQL: one expression
   # evaluated over thousands of node rows, and extract_edges.sql stays a
-  # static, readable artifact.
-  probe <- DBI::dbGetQuery(con, sprintf(
-    "SELECT column_type
-       FROM (DESCRIBE SELECT referenced_works FROM %s LIMIT 0)", read_all
-  ))$column_type[[1L]]
+  # static, readable artifact. The same REPLACE writes `id`,
+  # `referenced_works` and `related_works` as bare ids (STANDARD I1), whatever
+  # form the source had (URLs from standard 0.1 sources).
+  probe <- DBI::dbGetQuery(
+    con,
+    sprintf(
+      "DESCRIBE SELECT * FROM %s LIMIT 0",
+      read_all
+    )
+  )
+  probe <- structure(probe$column_type, names = probe$column_name)
 
-  replace_refs <- if (grepl("\\[\\]$", probe)) {
-    ""
-  } else {
-    ", json_extract_string(referenced_works, '$[*]') AS referenced_works"
+  key_list <- function(col) {
+    # Anything else (absent, or an all-NULL column typed e.g. INTEGER[]) holds
+    # no ids and is left as it is.
+    if (!col %in% names(probe)) {
+      return("")
+    }
+    src <- switch(
+      probe[[col]],
+      "VARCHAR[]" = col,
+      VARCHAR = ,
+      JSON = sprintf("json_extract_string(%s, '$[*]')", col),
+      return("")
+    )
+    sprintf(", list_transform(%s, lambda r: osb_id_key(r)) AS %s", src, col)
   }
+  replace_refs <- paste0(
+    ", osb_id_key(id) AS id",
+    key_list("referenced_works"),
+    key_list("related_works")
+  )
 
   on.exit(
-    try(DBI::dbExecute(con, "DROP TABLE IF EXISTS snowball_node_winners"),
-        silent = TRUE),
+    try(
+      DBI::dbExecute(con, "DROP TABLE IF EXISTS snowball_node_winners"),
+      silent = TRUE
+    ),
     add = TRUE
   )
 
@@ -389,13 +501,15 @@
   # It replaces all four window functions, and unlike the old QUALIFY -- whose
   # ORDER BY ranked only the relation -- the tie-break is total, so the result
   # is deterministic rather than whatever order the sort happened to produce.
-  DBI::dbExecute(con, sprintf(
-    "CREATE OR REPLACE TEMP TABLE snowball_node_winners AS
+  DBI::dbExecute(
+    con,
+    sprintf(
+      "CREATE OR REPLACE TEMP TABLE snowball_node_winners AS
      SELECT id, is_keypaper, is_citing, is_cited,
             win.f AS win_file, win.r AS win_row
      FROM (
        SELECT
-         id,
+         osb_id_key(id) AS id,
          bool_or(relation = 'keypaper') AS is_keypaper,
          bool_or(relation = 'citing')   AS is_citing,
          bool_or(relation = 'cited')    AS is_cited,
@@ -409,9 +523,11 @@
            r := file_row_number
          )) AS win
        FROM %s
-       GROUP BY id
-     )", read_all
-  ))
+       GROUP BY osb_id_key(id)
+     )",
+      read_all
+    )
+  )
 
   # -- Pass 2: one streaming COPY per relation -------------------------------
   #
@@ -420,8 +536,8 @@
   # "onlyCiting" / "onlyCited", or a snapshot that returned nothing for one).
   winner_cond <- c(
     keypaper = "is_keypaper",
-    citing   = "NOT is_keypaper AND is_citing",
-    cited    = "NOT is_keypaper AND NOT is_citing"
+    citing = "NOT is_keypaper AND is_citing",
+    cited = "NOT is_keypaper AND NOT is_citing"
   )
 
   nodes_dir <- file.path(output, "nodes")
@@ -436,16 +552,25 @@
     # DuckDB writes no empty partition, and ?read_snowball documents that a
     # relation partition can legitimately be absent once works are promoted by
     # precedence; count first so that stays true.
-    n_rel <- DBI::dbGetQuery(con, sprintf(
-      "SELECT count(*) AS n FROM snowball_node_winners WHERE %s",
-      winner_cond[[rel]]
-    ))$n[[1L]]
+    n_rel <- DBI::dbGetQuery(
+      con,
+      sprintf(
+        "SELECT count(*) AS n FROM snowball_node_winners WHERE %s",
+        winner_cond[[rel]]
+      )
+    )$n[[1L]]
     if (n_rel == 0L) {
-      if (verbose) message("No works survive as relation = '", rel, "'.")
+      if (verbose) {
+        message("No works survive as relation = '", rel, "'.")
+      }
       next
     }
 
-    part_dir <- file.path(building, paste0("relation=", rel))
+    part_dir <- file.path(
+      building,
+      paste0("query=", name),
+      paste0("relation=", rel)
+    )
     dir.create(part_dir, recursive = TRUE, showWarnings = FALSE)
 
     # The join key is a physical row address, so the build side carries no id
@@ -453,11 +578,16 @@
     # subquery keeps its estimated cardinality below the scan's, so the
     # optimiser builds the hash table on the narrow side -- check with EXPLAIN
     # if this is ever edited.
-    DBI::dbExecute(con, sprintf(
-      "COPY (
-         SELECT n.* EXCLUDE (relation, filename, file_row_number)
-                    REPLACE (CAST(oa_input AS BOOLEAN) AS oa_input%s),
-                w.is_keypaper, w.is_citing, w.is_cited
+    DBI::dbExecute(
+      con,
+      sprintf(
+        "COPY (
+         SELECT n.* EXCLUDE (relation, filename, file_row_number, oa_input)
+                    REPLACE (%s),
+                CAST(n.oa_input AS BOOLEAN) AS snowball_oa_input,
+                w.is_keypaper AS snowball_is_keypaper,
+                w.is_citing   AS snowball_is_citing,
+                w.is_cited    AS snowball_is_cited
          FROM %s n
          JOIN (
            SELECT win_file, win_row, is_keypaper, is_citing, is_cited
@@ -468,17 +598,24 @@
           AND n.file_row_number = w.win_row
          WHERE n.relation = '%s'
        ) TO '%s' (FORMAT PARQUET, COMPRESSION SNAPPY)",
-      replace_refs, read_all, winner_cond[[rel]], rel,
-      file.path(part_dir, "data_0.parquet")
-    ))
+        sub("^, ", "", replace_refs),
+        read_all,
+        winner_cond[[rel]],
+        rel,
+        file.path(part_dir, "data_0.parquet")
+      )
+    )
 
     if (verbose) message("Wrote ", n_rel, " nodes to relation = '", rel, "'.")
   }
 
   unlink(nodes_dir, recursive = TRUE, force = TRUE)
   if (!file.rename(building, nodes_dir)) {
-    stop("Could not move assembled nodes into place: ", nodes_dir,
-         call. = FALSE)
+    stop(
+      "Could not move assembled nodes into place: ",
+      nodes_dir,
+      call. = FALSE
+    )
   }
 
   normalizePath(nodes_dir)
@@ -506,30 +643,108 @@
       } else {
         snapshot
       },
-      "works_cite_idx", "_index_meta.parquet"
+      "works_cite_idx",
+      "_index_meta.parquet"
     )
     if (file.exists(meta_file)) {
       built_at <- as.character(
         # mmap = FALSE, or this call leaves the snapshot's index sidecar
         # mapped and a later build_citation_index() fails on Windows.
-        as.data.frame(arrow::read_parquet(meta_file, mmap = FALSE))$built_at[[1L]]
+        as.data.frame(arrow::read_parquet(meta_file, mmap = FALSE))$built_at[[
+          1L
+        ]]
       )
     }
   }
 
   arrow::write_parquet(
     data.frame(
-      mode              = mode,
-      snapshot_root     = if (is.null(snapshot)) NA_character_ else snapshot,
+      mode = mode,
+      snapshot_root = snapshot %||% NA_character_,
       snapshot_built_at = built_at,
-      keypapers         = paste(keypapers, collapse = ","),
-      limit             = limit,
-      created_at        = as.character(Sys.time()),
-      openalexSnowball  = as.character(utils::packageVersion("openalexSnowball")),
-      openalexPro       = as.character(utils::packageVersion("openalexPro")),
-      stringsAsFactors  = FALSE
+      keypapers = paste(
+        openalexEcosystemCore::eco_id_key(keypapers),
+        collapse = ","
+      ),
+      limit = limit,
+      created_at = as.character(Sys.time()),
+      openalexSnowball = as.character(utils::packageVersion(
+        "openalexSnowball"
+      )),
+      openalexPro = as.character(utils::packageVersion("openalexPro")),
+      stringsAsFactors = FALSE
     ),
     file.path(output, "snowball_meta.parquet")
   )
   invisible(NULL)
+}
+
+#' Write `_dataset.json` into `nodes/` (STANDARD D1, T2)
+#'
+#' `nodes/` is the corpus of the snowball. `derived_from` names the OpenAlex
+#' API, or the snapshot with its release: the newest `updated_date=` partition
+#' of its works, which is deterministic (D2) unlike the index build time.
+#' @param output Snowball output directory.
+#' @param snapshot Snapshot path, or `NULL`.
+#' @noRd
+.write_nodes_dataset_json <- function(output, snapshot) {
+  src <- list(
+    source = if (is.null(snapshot)) "openalex-api" else "openalex-snapshot"
+  )
+  if (!is.null(snapshot)) {
+    pq <- if (dir.exists(file.path(snapshot, "parquet"))) {
+      file.path(snapshot, "parquet")
+    } else {
+      snapshot
+    }
+    d <- list.dirs(
+      file.path(pq, "works"),
+      full.names = FALSE,
+      recursive = FALSE
+    )
+    d <- sub("^updated_date=", "", grepv("^updated_date=", d))
+    if (length(d)) src$release <- max(d)
+  }
+  openalexEcosystemCore::write_dataset_json(
+    file.path(output, "nodes"),
+    "openalexSnowball",
+    utils::packageVersion("openalexSnowball"),
+    "snowball",
+    id_format = "<id>",
+    partition_keys = c("query", "relation"),
+    derived_from = list(src)
+  )
+}
+
+#' Write `_query.json` into `nodes/query=<name>/` (STANDARD Q1)
+#'
+#' Records how the snowball was produced, enough to repeat it: the keypapers,
+#' the backend (API endpoint or snapshot with its release) and the options
+#' that define the nodes.
+#' @noRd
+.write_nodes_query_json <- function(
+  output,
+  name,
+  snapshot,
+  keypapers,
+  limit,
+  select,
+  endpoint
+) {
+  dir <- file.path(output, "nodes", paste0("query=", name))
+  if (!dir.exists(dir)) {
+    return(invisible(NULL))
+  }
+  openalexEcosystemCore::eco_write_query_json(
+    list(
+      source = if (is.null(snapshot)) "openalex-api" else "openalex-snapshot",
+      endpoint = if (is.null(snapshot)) endpoint,
+      snapshot = snapshot,
+      keypapers = I(openalexEcosystemCore::eco_id_key(keypapers)),
+      limit = limit,
+      select = if (!is.null(select)) I(select)
+    ),
+    dir,
+    package = "openalexSnowball"
+  )
 }
