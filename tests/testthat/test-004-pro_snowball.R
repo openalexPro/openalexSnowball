@@ -37,7 +37,7 @@ results_pro <- read_snowball(
 
 # Diffs used in the correctness tests
 nodes_diff <- dplyr::anti_join(
-  results_pro$nodes |> dplyr::select(id, oa_input),
+  results_pro$nodes |> dplyr::select(id, oa_input = snowball_oa_input),
   results_openalexR$nodes |> dplyr::select(id, oa_input),
   by = dplyr::join_by(id, oa_input)
 )
@@ -85,10 +85,10 @@ test_that("pro_snowball edges have expected shape", {
 snap_snowball <- function(...) {
   sb <- read_snowball(output_dir, return_data = TRUE, shorten_ids = TRUE, ...)
   list(
-    n_nodes   = nrow(sb$nodes),
-    n_edges   = nrow(sb$edges),
+    n_nodes = nrow(sb$nodes),
+    n_edges = nrow(sb$edges),
     node_cols = sort(names(sb$nodes)),
-    edges     = as.data.frame(
+    edges = as.data.frame(
       dplyr::arrange(sb$edges, .data$edge_type, .data$from, .data$to)
     )
   )
@@ -115,7 +115,7 @@ test_that("read_snowball with edge_type = 'outside'", {
 test_that("pro_snowball nodes content (id / oa_input / relation)", {
   expect_snapshot(
     results_pro$nodes |>
-      dplyr::select(id, oa_input, relation) |>
+      dplyr::select(id, oa_input = snowball_oa_input, relation) |>
       dplyr::arrange(oa_input, relation) |>
       dplyr::collect() |>
       print(n = Inf)
@@ -141,6 +141,12 @@ test_that("pro_snowball nodes match openalexR reference (zero diff)", {
 test_that("pro_snowball edges match openalexR reference (zero diff)", {
   expect_snapshot(print(edges_diff, n = Inf))
   expect_equal(nrow(edges_diff), 0L)
+})
+
+test_that("API mode writes _dataset.json into nodes/", {
+  ds <- jsonlite::read_json(file.path(output_dir, "nodes", "_dataset.json"))
+  expect_equal(ds$derived_from, list(list(source = "openalex-api")))
+  expect_equal(ds$id_format, "<id>")
 })
 
 # ── Teardown ──────────────────────────────────────────────────────────────────

@@ -45,7 +45,7 @@ out <- pro_snowball(
   output     = "./snowball"
 )
 
-sb <- read_snowball(out, return_data = TRUE, shorten_ids = TRUE)
+sb <- read_snowball(out, return_data = TRUE)
 sb$nodes
 sb$edges
 ```
@@ -60,9 +60,9 @@ both — the roles are three independent flags:
 
 | column | meaning |
 |---|---|
-| `is_keypaper` | one of the supplied keypapers |
-| `is_citing` | cites at least one keypaper |
-| `is_cited` | is cited by at least one keypaper |
+| `snowball_is_keypaper` | one of the supplied keypapers |
+| `snowball_is_citing` | cites at least one keypaper |
+| `snowball_is_cited` | is cited by at least one keypaper |
 
 Any combination can be `TRUE`. `relation` is also present and is the hive
 partition key, but it records only the highest-precedence role
@@ -98,7 +98,8 @@ Needs the indexes built by `openalexSnapshot::build_corpus_index()` and
   offline run.
 - **Declare concurrency** if you run several searches at once, so they do not
   each assume they own the machine:
-  `options(openalexSnowball.duckdb_config = list(concurrency = 4))`.
+  `openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))`
+  (saved across sessions; `.save = FALSE` for this session only).
 - **`resume = TRUE`** continues an interrupted run. The default `output` is a
   temporary directory that does not survive the session, so pass a persistent
   `output =` if you want that.

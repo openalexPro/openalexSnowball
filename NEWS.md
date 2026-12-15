@@ -1,3 +1,50 @@
+# openalexSnowball 0.16.0
+
+* **Breaking:** the node columns that are not in the OpenAlex schema carry the
+  writer prefix (STANDARD S5): `snowball_oa_input`, `snowball_is_keypaper`,
+  `snowball_is_citing` and `snowball_is_cited` (were `oa_input`, `is_keypaper`,
+  `is_citing`, `is_cited`). `read_snowball()` renames them in snowballs written
+  before, so those read the same.
+* **Breaking:** `nodes/` follows STANDARD L2 and Q1: the nodes are in
+  `nodes/query=<name>/relation=<relation>/`, with a `_query.json` in
+  `query=<name>/` recording the run (keypapers, API endpoint or snapshot, `limit`,
+  `select`). New argument `name` (default `"snowball"`) of `pro_snowball()` and
+  `pro_snowball_get_nodes()`. `read_snowball()` nodes gain a `query` column, as
+  they have `relation`.
+* `nodes/` carries a `_dataset.json` (STANDARD D1, T2): writer `snowball`, partition
+  keys `query` and `relation`, and in `derived_from` the OpenAlex API or the snapshot with its
+  release (newest `updated_date=` partition of its works).
+* Agent skill `openalex-snowball` in `inst/skills` (STANDARD P11,
+  openalexPro/openalexPro_Ecosystem#7); install it with
+  `openalexEcosystemCore::skill_install(which = "packages")`.
+
+* **Breaking:** argument names follow STANDARD P10
+  (openalexPro/openalexPro_Ecosystem#8): `snowball_duckdb_config(temp_dir)`
+  (was `temp_directory`). The field of the returned configuration (and of the
+  `duckdb_config` setting) is still `temp_directory`.
+
+* Uses the shared helpers of openalexEcosystemCore
+  (openalexPro/openalexPro_Ecosystem#8): DuckDB driver and connections
+  (`eco_duckdb()`, `eco_con()`), byte sizes and total RAM, and the OpenAlex ID
+  key (`eco_id_key()`). No visible behaviour change.
+
+* **Breaking:** snowballs carry bare OpenAlex ids (`W2741809807`, ecosystem
+  standard 0.2, rule I1), not URLs: `id`, `referenced_works` and
+  `related_works` of `nodes`, and `from`/`to` of `edges` (an `outside` edge
+  points to a bare `W…`). Ids are matched on the ID key (upper-cased part
+  after the last `/`), so URL ids from older sources and bare ids link in one
+  snowball. `read_snowball(shorten_ids =)` is now a no-op for new snowballs
+  and still strips URL ids of older ones. `DESCRIPTION` declares
+  `Config/openalexPro/standard: 0.2` (openalexPro/openalexPro_Ecosystem#8).
+
+* Requires R >= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).
+* Breaking: the option `openalexSnowball.duckdb_config` is replaced by the
+  openalexEcosystemCore setting `duckdb_config`; set it with
+  `openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))`
+  (saved across sessions; `.save = FALSE` for this session only). Fields still
+  resolve per field: argument > setting > package default. The package now
+  imports openalexEcosystemCore (openalexPro/openalexPro_Ecosystem#8).
+
 # openalexSnowball 0.15.6
 
 - DuckDB connections no longer print duckdb 2.0's "storing downloaded

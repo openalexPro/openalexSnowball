@@ -46,7 +46,7 @@ devtools::document()
 
 1. **`pro_snowball()`** — Top-level orchestrator. Accepts `identifier` (OpenAlex IDs) or `doi` (mutually exclusive). Returns path to the output directory.
 
-2. **`pro_snowball_get_nodes()`** — Phase 1: collects the keypapers and their citing/cited works, and assembles `output/nodes/`, partitioned by `relation` (`keypaper`, `citing`, `cited`). Two backends:
+2. **`pro_snowball_get_nodes()`** — Phase 1: collects the keypapers and their citing/cited works, and assembles `output/nodes/`, partitioned by `query=<name>/` (STANDARD L2, `name` default `"snowball"`, with a `_query.json`) and below it by `relation` (`keypaper`, `citing`, `cited`), with a `_dataset.json` (`.write_nodes_dataset_json()`). Two backends:
    - **API** (default): `openalexPro::pro_query()` → `pro_request()` (JSON) → `pro_request_parquet()`.
    - **Snapshot** (`snapshot = <path>`): entirely offline, via `openalexSnapshot::lookup_by_id()`, `get_citing()` and `get_cited()`. Requires the corpus index, citation index, and the DOI index if keypapers are given as DOIs.
 
@@ -56,9 +56,13 @@ devtools::document()
 
 5. **`snowball_duckdb_config()`** — Builds the DuckDB settings used by the two connections the pipeline opens. See *DuckDB configuration* below.
 
+### IDs (standard 0.2, I1)
+
+OpenAlex ids are written **bare** (`W2741809807`): `id`, `referenced_works`, `related_works` of `nodes/` and `from`/`to` of `edges/`. Every id comparison (pass 1 de-duplication, the edge joins in `extract_edges.sql`, snapshot keypaper matching) uses the ID key: the DuckDB macro `osb_id_key()` (created on the connection by `.assemble_nodes()` and `pro_snowball_extract_edges()`) which does what `openalexEcosystemCore::eco_id_key()` does in R (used for the R-side comparisons; keep the two in step), so URL ids from standard 0.1 sources still link. DuckDB connections come from `openalexEcosystemCore::eco_duckdb()` / `eco_con()`; `.osb_con()` keeps only the "auto" sizing and the spill path. `read_snowball(shorten_ids =)` only matters for snowballs written before 0.2.
+
 ### Node roles
 
-`id` is a key in `nodes/` — one row per work, whichever backend produced it. Because a work can hold more than one role at once, the roles are three independent booleans: **`is_keypaper`**, **`is_citing`**, **`is_cited`**. Any combination can be `TRUE`.
+`id` is a key in `nodes/` — one row per work, whichever backend produced it. Because a work can hold more than one role at once, the roles are three independent booleans: **`snowball_is_keypaper`**, **`snowball_is_citing`**, **`snowball_is_cited`**. Any combination can be `TRUE`.
 
 `relation` is kept as the hive partition key but records only the **highest-precedence** role (`keypaper` > `citing` > `cited`), so it is lossy: `relation == "cited"` does *not* find every cited work. Filter on the booleans; use `relation` for partition pruning.
 
@@ -87,7 +91,7 @@ Both connections go through `.osb_con()`. DuckDB's defaults are wrong for a pack
 Defaults here: `preserve_insertion_order = FALSE`, a private per-call/per-stage spill directory under `tempdir()`, and a budget of half of physical RAM divided by a declared `concurrency`:
 
 ```r
-options(openalexSnowball.duckdb_config = list(concurrency = 4))
+openalexEcosystemCore::eco_set("openalexSnowball", duckdb_config = list(concurrency = 4))
 ```
 
 Settings resolve **per field** (argument > option > package default), so setting one does not discard the others. Unknown field names are an error. Leave `partitioned_write_max_open_files` alone: `nodes/` and `edges/` have three partitions each.
