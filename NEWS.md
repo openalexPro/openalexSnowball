@@ -1,4 +1,4 @@
-# openalexSnowball (development version)
+# openalexSnowball 0.16.0
 
 * **Breaking:** the node columns that are not in the OpenAlex schema carry the
   writer prefix (STANDARD S5): `snowball_oa_input`, `snowball_is_keypaper`,
